@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import com.medical.medicalbillportal.entity.Claim;
+import com.medical.medicalbillportal.entity.ClaimReport;
+import com.medical.medicalbillportal.repository.ClaimReportRepository;
 import com.medical.medicalbillportal.service.ClaimService;
 
 @Controller
@@ -24,60 +27,102 @@ public class FileController {
 
 	@Autowired
 	private ClaimService claimService;
+	@Autowired
+	private ClaimReportRepository reportRepository;
 
 	private static final String BILL_DIR = "uploads/bills/";
+	private static final String REPORT_DIR = "uploads/reports/";
 
-	// ==============================
-	// VIEW (inline in browser)
-	// ==============================
+	// ── VIEW BILL (inline in browser) ───────────────────────────
 	@GetMapping("/view/{claimId}")
 	public ResponseEntity<ByteArrayResource> viewBill(@PathVariable Long claimId) throws IOException {
+		return serveFile(claimId, true, false);
+	}
 
+	// ── DOWNLOAD BILL ────────────────────────────────────────────
+	@GetMapping("/download/{claimId}")
+	public ResponseEntity<ByteArrayResource> downloadBill(@PathVariable Long claimId) throws IOException {
+		return serveFile(claimId, false, false);
+	}
+
+	// ── VIEW REPORT (first report for the claim) ─────────────────
+	@GetMapping("/report/view/{claimId}")
+	public ResponseEntity<ByteArrayResource> viewReport(@PathVariable Long claimId) throws IOException {
+		return serveReport(claimId, true);
+	}
+
+	// ── DOWNLOAD REPORT (first report) ──────────────────────────
+	@GetMapping("/report/download/{claimId}")
+	public ResponseEntity<ByteArrayResource> downloadReport(@PathVariable Long claimId) throws IOException {
+		return serveReport(claimId, false);
+	}
+
+	// ── VIEW SPECIFIC REPORT BY REPORT ID ────────────────────────
+	@GetMapping("/report/view-by-id/{reportId}")
+	public ResponseEntity<ByteArrayResource> viewReportById(@PathVariable Long reportId) throws IOException {
+		ClaimReport report = reportRepository.findById(reportId).orElse(null);
+		if (report == null)
+			return ResponseEntity.notFound().build();
+		return serveReportFile(report, true);
+	}
+
+	// ── DOWNLOAD SPECIFIC REPORT BY REPORT ID ────────────────────
+	@GetMapping("/report/download-by-id/{reportId}")
+	public ResponseEntity<ByteArrayResource> downloadReportById(@PathVariable Long reportId) throws IOException {
+		ClaimReport report = reportRepository.findById(reportId).orElse(null);
+		if (report == null)
+			return ResponseEntity.notFound().build();
+		return serveReportFile(report, false);
+	}
+
+	// ── PRIVATE HELPERS ──────────────────────────────────────────
+	private ResponseEntity<ByteArrayResource> serveFile(Long claimId, boolean inline, boolean isReport)
+			throws IOException {
 		Claim claim = claimService.getClaimById(claimId);
-
 		if (claim == null || claim.getBillPath() == null) {
 			return ResponseEntity.notFound().build();
 		}
-
 		Path path = Paths.get(BILL_DIR + claim.getBillPath());
-
-		if (!Files.exists(path)) {
+		if (!Files.exists(path))
 			return ResponseEntity.notFound().build();
-		}
 
 		byte[] data = Files.readAllBytes(path);
 		String contentType = Files.probeContentType(path);
-
 		if (contentType == null)
 			contentType = "application/octet-stream";
 
+		String disposition = (inline ? "inline" : "attachment") + "; filename=\"" + path.getFileName() + "\"";
+
 		return ResponseEntity.ok().contentType(MediaType.parseMediaType(contentType))
-				.header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + path.getFileName() + "\"")
-				.body(new ByteArrayResource(data));
+				.header(HttpHeaders.CONTENT_DISPOSITION, disposition).body(new ByteArrayResource(data));
 	}
 
-	// ==============================
-	// DOWNLOAD (force download)
-	// ==============================
-	@GetMapping("/download/{claimId}")
-	public ResponseEntity<ByteArrayResource> downloadBill(@PathVariable Long claimId) throws IOException {
-
+	private ResponseEntity<ByteArrayResource> serveReport(Long claimId, boolean inline) throws IOException {
 		Claim claim = claimService.getClaimById(claimId);
-
-		if (claim == null || claim.getBillPath() == null) {
+		if (claim == null)
 			return ResponseEntity.notFound().build();
-		}
 
-		Path path = Paths.get(BILL_DIR + claim.getBillPath());
-
-		if (!Files.exists(path)) {
+		List<ClaimReport> reports = reportRepository.findByClaimOrderByUploadedAtAsc(claim);
+		if (reports.isEmpty())
 			return ResponseEntity.notFound().build();
-		}
+
+		// Serve first report — for multiple reports use viewReportById
+		return serveReportFile(reports.get(0), inline);
+	}
+
+	private ResponseEntity<ByteArrayResource> serveReportFile(ClaimReport report, boolean inline) throws IOException {
+		Path path = Paths.get(REPORT_DIR + report.getFileName());
+		if (!Files.exists(path))
+			return ResponseEntity.notFound().build();
 
 		byte[] data = Files.readAllBytes(path);
+		String contentType = report.getFileType() != null ? report.getFileType() : Files.probeContentType(path);
+		if (contentType == null)
+			contentType = "application/octet-stream";
 
-		return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM)
-				.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + path.getFileName() + "\"")
-				.body(new ByteArrayResource(data));
+		String disposition = (inline ? "inline" : "attachment") + "; filename=\"" + report.getOriginalName() + "\"";
+
+		return ResponseEntity.ok().contentType(MediaType.parseMediaType(contentType))
+				.header(HttpHeaders.CONTENT_DISPOSITION, disposition).body(new ByteArrayResource(data));
 	}
 }

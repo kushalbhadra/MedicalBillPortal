@@ -20,9 +20,8 @@ public class SecurityConfig {
 	@Bean
 	@Order(1)
 	public SecurityFilterChain staffSecurity(HttpSecurity http) throws Exception {
-		http.securityMatcher(
-				"/staff/**", "/admin/**", "/reception/**", "/medical/**", "/finance/**", "/claims/rollback/**")
-				.csrf(csrf -> csrf.disable())
+		http.securityMatcher("/staff/**", "/admin/**", "/reception/**", "/medical/**", "/finance/**",
+				"/claims/rollback/**", "/files/report/**").csrf(csrf -> csrf.disable())
 				.authorizeHttpRequests(auth -> auth.requestMatchers("/staff/login").permitAll()
 						.requestMatchers("/admin/**").hasRole("ADMIN").requestMatchers("/reception/**")
 						.hasRole("RECEPTION").requestMatchers("/medical/**").hasRole("MEDICAL_OFFICER")

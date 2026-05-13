@@ -1,7 +1,6 @@
 package com.medical.medicalbillportal.controller;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -13,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.medical.medicalbillportal.entity.Claim;
 import com.medical.medicalbillportal.repository.ClaimHistoryRepository;
 import com.medical.medicalbillportal.service.ClaimService;
 
@@ -23,24 +21,20 @@ public class ReceptionController {
 
 	@Autowired
 	private ClaimService claimService;
-
 	@Autowired
 	private ClaimHistoryRepository historyRepository;
 
 	@GetMapping("/dashboard")
 	public String dashboard(Model model) {
 
-		List<Claim> allSubmitted = claimService.getClaimsByStatus("SUBMITTED");
+		// Fresh submissions
+		var allSubmitted = claimService.getClaimsByStatus("SUBMITTED");
+		model.addAttribute("claims", allSubmitted.stream()
+				.filter(c -> c.getRemarks() == null || !c.getRemarks().contains("Returned by Medical")).toList());
 
-		// Fresh submissions — NOT returned by medical
-		List<Claim> claims = allSubmitted.stream()
-				.filter(c -> c.getRemarks() == null || !c.getRemarks().contains("Returned by Medical")).toList();
-		model.addAttribute("claims", claims);
-
-		// Returned by medical — SUBMITTED + has "Returned by Medical" in remarks
-		List<Claim> returnedClaims = allSubmitted.stream()
-				.filter(c -> c.getRemarks() != null && c.getRemarks().contains("Returned by Medical")).toList();
-		model.addAttribute("returnedClaims", returnedClaims);
+		// Returned by medical
+		model.addAttribute("returnedClaims", allSubmitted.stream()
+				.filter(c -> c.getRemarks() != null && c.getRemarks().contains("Returned by Medical")).toList());
 
 		// Today stats
 		LocalDateTime start = LocalDateTime.now().toLocalDate().atStartOfDay();
@@ -48,9 +42,19 @@ public class ReceptionController {
 		model.addAttribute("todayVerified",
 				historyRepository.countByRoleAndStatusToday("RECEPTION", "RECEPTION_VERIFIED", start, end));
 		model.addAttribute("todayRejected",
-				historyRepository.countByRoleAndStatusToday("RECEPTION", "REJECTED", start, end));
+				historyRepository.countByRoleAndStatusToday("RECEPTION", "RECEPTION_REJECTED", start, end));
 		model.addAttribute("todayReturned",
 				historyRepository.countByRoleAndStatusToday("MEDICAL", "SUBMITTED", start, end));
+
+		// LIFETIME STATS — for clickable modals
+		model.addAttribute("lifetimeVerified",
+				historyRepository.findByChangedByAndNewStatus("RECEPTION", "RECEPTION_VERIFIED"));
+		model.addAttribute("lifetimeRejected",
+				historyRepository.findByChangedByAndNewStatus("RECEPTION", "RECEPTION_REJECTED"));
+
+		// Total claims ever received by reception
+		// = all history entries where role=RECEPTION
+		model.addAttribute("allReceptionHistory", historyRepository.findByChangedByOrderByChangedAtDesc("RECEPTION"));
 
 		// All reception activity
 		model.addAttribute("allHistory", historyRepository.findByChangedByOrderByChangedAtDesc("RECEPTION"));
@@ -63,6 +67,7 @@ public class ReceptionController {
 			@RequestParam(required = false) String remarks, RedirectAttributes ra) {
 		try {
 			claimService.verifyClaim(id, received, remarks);
+			ra.addFlashAttribute("success", received ? "Claim verified and forwarded to Medical." : "Claim rejected.");
 		} catch (RuntimeException ex) {
 			ra.addFlashAttribute("error", ex.getMessage());
 		}

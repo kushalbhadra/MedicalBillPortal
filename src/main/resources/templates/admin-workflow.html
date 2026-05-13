@@ -1,254 +1,545 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Workflow History</title>
-<link
-	href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-	rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 <style>
-body {
-	background: #f4f6fb;
-}
+body { background: #f4f6fb; font-family: 'Segoe UI', sans-serif; }
 
 .card-soft {
-	border: 0;
-	border-radius: 18px;
-	box-shadow: 0 12px 35px rgba(0, 0, 0, .06);
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.06);
 }
 
-.status-approved {
-	color: green;
-	font-weight: bold;
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
 }
+.page-header h2 { font-weight: 800; margin: 0; }
 
-.status-rejected {
-	color: red;
-	font-weight: bold;
+/* ── Custom Tabs ── */
+.custom-tabs {
+    display: flex;
+    gap: 4px;
+    background: #e9ecef;
+    padding: 5px;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
 }
+.custom-tab {
+    padding: 8px 18px;
+    border-radius: 9px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: #555;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.custom-tab:hover { background: rgba(255,255,255,0.7); }
+.custom-tab.active {
+    background: white;
+    color: #0d6efd;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
 
-.status-hold {
-	color: orange;
-	font-weight: bold;
+/* ── Role Badges ── */
+.role-badge {
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: inline-block;
+    white-space: nowrap;
+}
+.role-reception { background:#d1fae5; color:#065f46; }
+.role-medical   { background:#fce7f3; color:#9d174d; }
+.role-finance   { background:#fef3c7; color:#92400e; }
+.role-employee  { background:#dbeafe; color:#1e40af; }
+.role-other     { background:#e2e3e5; color:#41464b; }
+
+/* ── Status Badges ── */
+.status-badge {
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: inline-block;
+    white-space: nowrap;
+}
+.s-approved { background:#d1e7dd; color:#0a3622; }
+.s-rejected { background:#f8d7da; color:#58151c; }
+.s-hold     { background:#e2d9f3; color:#3d0a91; }
+.s-pending  { background:#fff3cd; color:#664d03; }
+.s-other    { background:#e2e3e5; color:#41464b; }
+
+/* ── Table ── */
+.table thead th {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #555;
+    background: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+    white-space: nowrap;
+}
+.table tbody tr:hover { background: #f0f4ff; }
+
+/* ── Search ── */
+.search-bar {
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+    padding: 0.45rem 1rem;
+    font-size: 0.82rem;
+    outline: none;
+}
+.search-bar:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13,110,253,0.12);
 }
 </style>
 </head>
+
 <body>
-	<div th:replace="fragments/header :: header"></div>
-	<div class="d-flex">
-		<div th:replace="fragments/sidebar :: sidebar"></div>
-		<main class="flex-grow-1 p-4">
-			<div class="container-fluid">
+<div th:replace="fragments/header :: header"></div>
+<div class="d-flex">
+<div th:replace="fragments/sidebar :: sidebar"></div>
 
-				<div class="d-flex justify-content-between align-items-center mb-3">
-					<h2 class="fw-bold mb-0">📊 Full Workflow History</h2>
-					<a href="/admin/dashboard" class="btn btn-outline-secondary">←
-						Dashboard</a>
-				</div>
+<main class="flex-grow-1 p-4">
+<div class="container-fluid">
 
-				<!-- TABS -->
-				<ul class="nav nav-tabs mb-3" id="historyTab">
-					<li class="nav-item"><a class="nav-link active"
-						data-bs-toggle="tab" href="#allTab">All</a></li>
-					<li class="nav-item"><a class="nav-link" data-bs-toggle="tab"
-						href="#receptionTab">🧾 Reception</a></li>
-					<li class="nav-item"><a class="nav-link" data-bs-toggle="tab"
-						href="#medicalTab">🏥 Medical</a></li>
-					<li class="nav-item"><a class="nav-link" data-bs-toggle="tab"
-						href="#financeTab">💰 Finance</a></li>
-					<li class="nav-item"><a class="nav-link" data-bs-toggle="tab"
-						href="#employeeTab">👤 Employee</a></li>
-				</ul>
+<!-- ═══ PAGE HEADER ═══════════════════════════════════════ -->
+<div class="page-header">
+    <div>
+        <h2>📊 Full Workflow History</h2>
+        <div class="text-muted" style="font-size:0.85rem;margin-top:3px;">
+            Every status change across all departments
+        </div>
+    </div>
+    <a href="/admin/dashboard"
+       class="btn btn-outline-secondary btn-sm fw-semibold">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard
+    </a>
+</div>
 
-				<div class="tab-content">
+<!-- ═══ SEARCH ════════════════════════════════════════════ -->
+<div class="card card-soft p-3 mb-3">
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <i class="bi bi-search text-muted"></i>
+        <input type="text" id="wfSearch"
+               class="search-bar flex-grow-1"
+               placeholder="Search by Claim ID, status, remarks..."
+               oninput="filterWorkflow()">
+        <span class="text-muted small">
+            <span id="wfVisible">—</span> records shown
+        </span>
+    </div>
+</div>
 
-					<!-- ALL -->
-					<div class="tab-pane fade show active" id="allTab">
-						<div class="card card-soft p-3">
-							<div class="table-responsive">
-								<table class="table table-sm table-bordered align-middle">
-									<thead class="table-light">
-										<tr>
-											<th>Claim ID</th>
-											<th>By</th>
-											<th>Old Status</th>
-											<th>New Status</th>
-											<th>Remarks</th>
-											<th>Time</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr th:each="h : ${allHistory}">
-											<td><a
-												th:href="@{/claims/{id}/history(id=${h.claim != null ? h.claim.id : 0},source='admin')}"
-												th:text="${h.claim != null ? h.claim.claimId : '—'}"
-												class="text-primary"></a></td>
-											<td><span class="badge bg-secondary"
-												th:text="${h.changedBy}"></span></td>
-											<td class="small" th:text="${h.oldStatus}"></td>
-											<td class="small fw-bold"
-												th:classappend="${h.newStatus != null and h.newStatus.contains('APPROVED')} ? 'status-approved' :
-                                            (${h.newStatus != null and h.newStatus.contains('REJECTED')} ? 'status-rejected' :
-                                            (${h.newStatus != null and h.newStatus.contains('HOLD')} ? 'status-hold' : ''))"
-												th:text="${h.newStatus}"></td>
-											<td class="small text-muted" th:text="${h.remarks}"></td>
-											<td class="small" th:text="${h.changedAt}"></td>
-										</tr>
-										<tr th:if="${#lists.isEmpty(allHistory)}">
-											<td colspan="6" class="text-center text-muted py-3">No
-												history.</td>
-										</tr>
-									</tbody>
-								</table>
-							</div>
-						</div>
-					</div>
+<!-- ═══ CUSTOM TABS ═══════════════════════════════════════ -->
+<div class="custom-tabs">
+    <button class="custom-tab active" onclick="switchTab('all', this)">
+        <i class="bi bi-grid-3x3-gap"></i> All
+    </button>
+    <button class="custom-tab" onclick="switchTab('reception', this)">
+        <i class="bi bi-inbox" style="color:#065f46;"></i>
+        <span style="color:#065f46;">Reception</span>
+    </button>
+    <button class="custom-tab" onclick="switchTab('medical', this)">
+        <i class="bi bi-heart-pulse" style="color:#9d174d;"></i>
+        <span style="color:#9d174d;">Medical</span>
+    </button>
+    <button class="custom-tab" onclick="switchTab('finance', this)">
+        <i class="bi bi-bank" style="color:#92400e;"></i>
+        <span style="color:#92400e;">Finance</span>
+    </button>
+    <button class="custom-tab" onclick="switchTab('employee', this)">
+        <i class="bi bi-person" style="color:#1e40af;"></i>
+        <span style="color:#1e40af;">Employee</span>
+    </button>
+</div>
 
-					<!-- RECEPTION -->
-					<div class="tab-pane fade" id="receptionTab">
-						<div class="card card-soft p-3">
-							<div class="table-responsive">
-								<table class="table table-sm table-bordered align-middle">
-									<thead class="table-light">
-										<tr>
-											<th>Claim ID</th>
-											<th>Old Status</th>
-											<th>New Status</th>
-											<th>Remarks</th>
-											<th>Time</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr th:each="h : ${receptionHistory}">
-											<td><a
-												th:href="@{/claims/{id}/history(id=${h.claim != null ? h.claim.id : 0},source='admin')}"
-												th:text="${h.claim != null ? h.claim.claimId : '—'}"
-												class="text-primary"></a></td>
-											<td class="small" th:text="${h.oldStatus}"></td>
-											<td class="small fw-bold" th:text="${h.newStatus}"></td>
-											<td class="small text-muted" th:text="${h.remarks}"></td>
-											<td class="small" th:text="${h.changedAt}"></td>
-										</tr>
-										<tr th:if="${#lists.isEmpty(receptionHistory)}">
-											<td colspan="5" class="text-center text-muted py-3">No
-												reception activity.</td>
-										</tr>
-									</tbody>
-								</table>
-							</div>
-						</div>
-					</div>
+<!-- ═══ TAB: ALL ══════════════════════════════════════════ -->
+<div class="tab-pane active" id="tab-all">
+<div class="card card-soft p-0 overflow-hidden">
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle mb-0"
+           id="wfTableAll">
+        <thead>
+        <tr>
+            <th>Claim ID</th>
+            <th>By</th>
+            <th>Old Status</th>
+            <th>New Status</th>
+            <th>Remarks</th>
+            <th>Time</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="h : ${allHistory}"
+            th:data-claimid="${h.claim != null ? h.claim.claimId : ''}"
+            th:data-remarks="${h.remarks != null ? h.remarks : ''}"
+            th:data-newstatus="${h.newStatus != null ? h.newStatus : ''}">
 
-					<!-- MEDICAL -->
-					<div class="tab-pane fade" id="medicalTab">
-						<div class="card card-soft p-3">
-							<div class="table-responsive">
-								<table class="table table-sm table-bordered align-middle">
-									<thead class="table-light">
-										<tr>
-											<th>Claim ID</th>
-											<th>Old Status</th>
-											<th>New Status</th>
-											<th>Remarks</th>
-											<th>Time</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr th:each="h : ${medicalHistory}">
-											<td><a
-												th:href="@{/claims/{id}/history(id=${h.claim != null ? h.claim.id : 0},source='admin')}"
-												th:text="${h.claim != null ? h.claim.claimId : '—'}"
-												class="text-primary"></a></td>
-											<td class="small" th:text="${h.oldStatus}"></td>
-											<td class="small fw-bold" th:text="${h.newStatus}"></td>
-											<td class="small text-muted" th:text="${h.remarks}"></td>
-											<td class="small" th:text="${h.changedAt}"></td>
-										</tr>
-										<tr th:if="${#lists.isEmpty(medicalHistory)}">
-											<td colspan="5" class="text-center text-muted py-3">No
-												medical activity.</td>
-										</tr>
-									</tbody>
-								</table>
-							</div>
-						</div>
-					</div>
+            <td>
+                <a th:href="@{/claims/{id}/history(
+                        id=${h.claim != null ? h.claim.id : 0},
+                        source='admin')}"
+                   th:text="${h.claim != null ? h.claim.claimId : '—'}"
+                   class="fw-semibold text-primary small"></a>
+            </td>
 
-					<!-- FINANCE -->
-					<div class="tab-pane fade" id="financeTab">
-						<div class="card card-soft p-3">
-							<div class="table-responsive">
-								<table class="table table-sm table-bordered align-middle">
-									<thead class="table-light">
-										<tr>
-											<th>Claim ID</th>
-											<th>Old Status</th>
-											<th>New Status</th>
-											<th>Remarks</th>
-											<th>Time</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr th:each="h : ${financeHistory}">
-											<td><a
-												th:href="@{/claims/{id}/history(id=${h.claim != null ? h.claim.id : 0},source='admin')}"
-												th:text="${h.claim != null ? h.claim.claimId : '—'}"
-												class="text-primary"></a></td>
-											<td class="small" th:text="${h.oldStatus}"></td>
-											<td class="small fw-bold" th:text="${h.newStatus}"></td>
-											<td class="small text-muted" th:text="${h.remarks}"></td>
-											<td class="small" th:text="${h.changedAt}"></td>
-										</tr>
-										<tr th:if="${#lists.isEmpty(financeHistory)}">
-											<td colspan="5" class="text-center text-muted py-3">No
-												finance activity.</td>
-										</tr>
-									</tbody>
-								</table>
-							</div>
-						</div>
-					</div>
+            <!-- Role badge — color per department -->
+            <td>
+                <span class="role-badge"
+                      th:classappend="
+                          ${h.changedBy == 'RECEPTION'}
+                              ? 'role-reception' :
+                          (${h.changedBy == 'MEDICAL'}
+                              ? 'role-medical' :
+                          (${h.changedBy == 'FINANCE'}
+                              ? 'role-finance' :
+                          (${h.changedBy == 'EMPLOYEE'}
+                              ? 'role-employee' :
+                              'role-other')))"
+                      th:text="${h.changedBy}">
+                </span>
+            </td>
 
-					<!-- EMPLOYEE -->
-					<div class="tab-pane fade" id="employeeTab">
-						<div class="card card-soft p-3">
-							<div class="table-responsive">
-								<table class="table table-sm table-bordered align-middle">
-									<thead class="table-light">
-										<tr>
-											<th>Claim ID</th>
-											<th>Old Status</th>
-											<th>New Status</th>
-											<th>Remarks</th>
-											<th>Time</th>
-										</tr>
-									</thead>
-									<tbody>
-										<tr th:each="h : ${employeeHistory}">
-											<td th:text="${h.claim != null ? h.claim.claimId : '—'}"></td>
-											<td class="small" th:text="${h.oldStatus}"></td>
-											<td class="small fw-bold" th:text="${h.newStatus}"></td>
-											<td class="small text-muted" th:text="${h.remarks}"></td>
-											<td class="small" th:text="${h.changedAt}"></td>
-										</tr>
-										<tr th:if="${#lists.isEmpty(employeeHistory)}">
-											<td colspan="5" class="text-center text-muted py-3">No
-												employee activity.</td>
-										</tr>
-									</tbody>
-								</table>
-							</div>
-						</div>
-					</div>
+            <!-- Old status -->
+            <td>
+                <span class="status-badge s-other"
+                      th:text="${h.oldStatus}"></span>
+            </td>
 
-				</div>
-				<!-- end tab-content -->
+            <!-- New status — color coded -->
+            <td>
+                <span class="status-badge"
+                      th:classappend="
+                          ${h.newStatus != null
+                              and h.newStatus.contains('APPROVED')
+                              or h.newStatus == 'FINANCE_PAID'
+                              or h.newStatus == 'RECEPTION_VERIFIED'}
+                              ? 's-approved' :
+                          (${h.newStatus != null
+                              and h.newStatus.contains('REJECTED')}
+                              ? 's-rejected' :
+                          (${h.newStatus != null
+                              and (h.newStatus.contains('HOLD'))}
+                              ? 's-hold' :
+                          (${h.newStatus == 'SUBMITTED'
+                              or h.newStatus == 'PENDING'}
+                              ? 's-pending' :
+                              's-other')))"
+                      th:text="${h.newStatus}">
+                </span>
+            </td>
 
-			</div>
-		</main>
-	</div>
-	<div th:replace="fragments/footer :: footer"></div>
-	<script
-		src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+            <td class="small text-muted"
+                th:text="${h.remarks != null
+                    ? (#strings.length(h.remarks) > 60
+                        ? #strings.substring(h.remarks,0,60) + '...'
+                        : h.remarks)
+                    : '—'}">
+            </td>
+
+            <!-- FIX: Formatted date -->
+            <td class="small text-muted"
+                th:text="${h.changedAt != null
+                    ? #temporals.format(h.changedAt,
+                        'dd MMM yyyy HH:mm')
+                    : '—'}">
+            </td>
+        </tr>
+
+        <tr th:if="${#lists.isEmpty(allHistory)}">
+            <td colspan="6" class="text-center py-4 text-muted">
+                No history recorded
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+</div>
+
+<!-- ═══ TAB: RECEPTION ════════════════════════════════════ -->
+<div class="tab-pane" id="tab-reception">
+<div class="card card-soft p-0 overflow-hidden">
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle mb-0">
+        <thead>
+        <tr>
+            <th>Claim ID</th>
+            <th>Old Status</th>
+            <th>New Status</th>
+            <th>Remarks</th>
+            <th>Time</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="h : ${receptionHistory}">
+            <td>
+                <a th:href="@{/claims/{id}/history(
+                        id=${h.claim != null ? h.claim.id : 0},
+                        source='admin')}"
+                   th:text="${h.claim != null ? h.claim.claimId : '—'}"
+                   class="fw-semibold text-primary small"></a>
+            </td>
+            <td>
+                <span class="status-badge s-other"
+                      th:text="${h.oldStatus}"></span>
+            </td>
+            <td>
+                <span class="status-badge"
+                      th:classappend="${h.newStatus == 'RECEPTION_VERIFIED'}
+                          ? 's-approved' : 's-rejected'"
+                      th:text="${h.newStatus}"></span>
+            </td>
+            <td class="small text-muted"
+                th:text="${h.remarks}"></td>
+            <td class="small text-muted"
+                th:text="${h.changedAt != null
+                    ? #temporals.format(h.changedAt,'dd MMM yyyy HH:mm')
+                    : '—'}">
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(receptionHistory)}">
+            <td colspan="5" class="text-center py-4 text-muted">
+                No reception activity
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+</div>
+
+<!-- ═══ TAB: MEDICAL ══════════════════════════════════════ -->
+<div class="tab-pane" id="tab-medical">
+<div class="card card-soft p-0 overflow-hidden">
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle mb-0">
+        <thead>
+        <tr>
+            <th>Claim ID</th>
+            <th>Old Status</th>
+            <th>New Status</th>
+            <th>Remarks</th>
+            <th>Time</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="h : ${medicalHistory}">
+            <td>
+                <a th:href="@{/claims/{id}/history(
+                        id=${h.claim != null ? h.claim.id : 0},
+                        source='admin')}"
+                   th:text="${h.claim != null ? h.claim.claimId : '—'}"
+                   class="fw-semibold text-primary small"></a>
+            </td>
+            <td>
+                <span class="status-badge s-other"
+                      th:text="${h.oldStatus}"></span>
+            </td>
+            <td>
+                <span class="status-badge"
+                      th:classappend="
+                          ${h.newStatus == 'MEDICAL_APPROVED'}
+                              ? 's-approved' :
+                          (${h.newStatus == 'MEDICAL_REJECTED'}
+                              ? 's-rejected' :
+                              's-pending')"
+                      th:text="${h.newStatus}"></span>
+            </td>
+            <td class="small text-muted"
+                th:text="${h.remarks}"></td>
+            <td class="small text-muted"
+                th:text="${h.changedAt != null
+                    ? #temporals.format(h.changedAt,'dd MMM yyyy HH:mm')
+                    : '—'}">
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(medicalHistory)}">
+            <td colspan="5" class="text-center py-4 text-muted">
+                No medical activity
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+</div>
+
+<!-- ═══ TAB: FINANCE ══════════════════════════════════════ -->
+<div class="tab-pane" id="tab-finance">
+<div class="card card-soft p-0 overflow-hidden">
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle mb-0">
+        <thead>
+        <tr>
+            <th>Claim ID</th>
+            <th>Old Status</th>
+            <th>New Status</th>
+            <th>Remarks</th>
+            <th>Time</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="h : ${financeHistory}">
+            <td>
+                <a th:href="@{/claims/{id}/history(
+                        id=${h.claim != null ? h.claim.id : 0},
+                        source='admin')}"
+                   th:text="${h.claim != null ? h.claim.claimId : '—'}"
+                   class="fw-semibold text-primary small"></a>
+            </td>
+            <td>
+                <span class="status-badge s-other"
+                      th:text="${h.oldStatus}"></span>
+            </td>
+            <td>
+                <span class="status-badge"
+                      th:classappend="
+                          ${h.newStatus == 'FINANCE_PAID'}
+                              ? 's-approved' :
+                          (${h.newStatus == 'FINANCE_REJECTED'}
+                              ? 's-rejected' :
+                          (${h.newStatus == 'FINANCE_HOLD'}
+                              ? 's-hold' :
+                              's-other'))"
+                      th:text="${h.newStatus}"></span>
+            </td>
+            <td class="small text-muted"
+                th:text="${h.remarks}"></td>
+            <td class="small text-muted"
+                th:text="${h.changedAt != null
+                    ? #temporals.format(h.changedAt,'dd MMM yyyy HH:mm')
+                    : '—'}">
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(financeHistory)}">
+            <td colspan="5" class="text-center py-4 text-muted">
+                No finance activity
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+</div>
+
+<!-- ═══ TAB: EMPLOYEE ═════════════════════════════════════ -->
+<div class="tab-pane" id="tab-employee">
+<div class="card card-soft p-0 overflow-hidden">
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle mb-0">
+        <thead>
+        <tr>
+            <th>Claim ID</th>
+            <th>Old Status</th>
+            <th>New Status</th>
+            <th>Remarks</th>
+            <th>Time</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="h : ${employeeHistory}">
+            <td class="fw-semibold small"
+                th:text="${h.claim != null ? h.claim.claimId : '—'}"></td>
+            <td>
+                <span class="status-badge s-other"
+                      th:text="${h.oldStatus}"></span>
+            </td>
+            <td>
+                <span class="status-badge s-pending"
+                      th:text="${h.newStatus}"></span>
+            </td>
+            <td class="small text-muted"
+                th:text="${h.remarks}"></td>
+            <td class="small text-muted"
+                th:text="${h.changedAt != null
+                    ? #temporals.format(h.changedAt,'dd MMM yyyy HH:mm')
+                    : '—'}">
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(employeeHistory)}">
+            <td colspan="5" class="text-center py-4 text-muted">
+                No employee activity
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+</div>
+
+</div>
+</main>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// ── Custom Tab Switching ──────────────────────────────────
+function switchTab(name, btn) {
+    document.querySelectorAll('.tab-pane')
+        .forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.custom-tab')
+        .forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name)
+        .classList.add('active');
+    btn.classList.add('active');
+    updateWfCount();
+}
+
+// ── Search in All tab ─────────────────────────────────────
+function filterWorkflow() {
+    const q = document.getElementById('wfSearch')
+        .value.toLowerCase().trim();
+    const rows = document.querySelectorAll(
+        '#wfTableAll tbody tr[data-claimid]');
+    let visible = 0;
+
+    rows.forEach(row => {
+        const claimId  = (row.dataset.claimid   || '').toLowerCase();
+        const remarks  = (row.dataset.remarks   || '').toLowerCase();
+        const status   = (row.dataset.newstatus || '').toLowerCase();
+
+        const match = !q
+            || claimId.includes(q)
+            || remarks.includes(q)
+            || status.includes(q);
+
+        row.style.display = match ? '' : 'none';
+        if (match) visible++;
+    });
+
+    document.getElementById('wfVisible').textContent = visible;
+}
+
+function updateWfCount() {
+    const rows = document.querySelectorAll(
+        '#wfTableAll tbody tr[data-claimid]');
+    document.getElementById('wfVisible').textContent = rows.length;
+}
+
+updateWfCount();
+</script>
 </body>
 </html>

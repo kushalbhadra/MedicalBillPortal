@@ -1,115 +1,403 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-	xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Employee Management</title>
-<link
-	href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-	rel="stylesheet">
-<link
-	href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css"
-	rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
 <style>
-body {
-	background: #f4f6fb;
-}
+body { background: #f4f6fb; font-family: 'Segoe UI', sans-serif; }
 
 .card-soft {
-	border: 0;
-	border-radius: 18px;
-	box-shadow: 0 12px 35px rgba(0, 0, 0, .06);
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+.page-header h2 { font-weight: 800; margin: 0; }
+
+.table thead th {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #555;
+    background: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+    white-space: nowrap;
+}
+.table tbody tr:hover { background: #f0f4ff; }
+
+/* ── Role badges — different color per role ── */
+.role-badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    display: inline-block;
+    letter-spacing: 0.03em;
+}
+.role-employee  { background:#dbeafe; color:#1e40af; }
+.role-reception { background:#d1fae5; color:#065f46; }
+.role-medical   { background:#fce7f3; color:#9d174d; }
+.role-finance   { background:#fef3c7; color:#92400e; }
+.role-admin     { background:#ede9fe; color:#4c1d95; }
+.role-other     { background:#e2e3e5; color:#41464b; }
+
+/* ── Status badge ── */
+.status-active   { background:#d1e7dd; color:#0a3622; }
+.status-suspended{ background:#f8d7da; color:#58151c; }
+.emp-status {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+/* ── Yearly limit bar ── */
+.limit-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: #e9ecef;
+    overflow: hidden;
+    margin-top: 4px;
+}
+.limit-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, #2E7D32, #4CAF50);
+}
+
+/* ── Search ── */
+.search-bar {
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+    padding: 0.45rem 1rem;
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.search-bar:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13,110,253,0.12);
+}
+
+/* ── Summary chips ── */
+.summary-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid;
 }
 </style>
 </head>
+
 <body>
-	<div th:replace="fragments/header :: header"></div>
-	<div class="d-flex">
-		<div th:replace="fragments/sidebar :: sidebar"></div>
-		<main class="flex-grow-1 p-4">
-			<div class="container-fluid">
+<div th:replace="fragments/header :: header"></div>
+<div class="d-flex">
+<div th:replace="fragments/sidebar :: sidebar"></div>
 
-				<div class="d-flex justify-content-between align-items-center mb-3">
-					<h2 class="fw-bold mb-0">👥 Employee Management</h2>
-					<a href="/admin/employees/add" class="btn btn-primary fw-semibold">
-						<i class="bi bi-plus-circle me-1"></i>Add Employee
-					</a>
-				</div>
+<main class="flex-grow-1 p-4">
+<div class="container-fluid">
 
-				<div th:if="${success}" class="alert alert-success"
-					th:text="${success}"></div>
-				<div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+<!-- ═══ PAGE HEADER ═══════════════════════════════════════ -->
+<div class="page-header">
+    <div>
+        <h2>👥 Employee Management</h2>
+        <div class="text-muted" style="font-size:0.85rem;margin-top:3px;">
+            Manage employee accounts, roles and yearly limits
+        </div>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+        <!-- Summary chips -->
+        <span class="summary-chip"
+              style="background:#dbeafe;border-color:#93c5fd;color:#1e40af;">
+            <i class="bi bi-people-fill"></i>
+            <span th:text="${#lists.size(employees)}">0</span> Total
+        </span>
+        <a href="/admin/employees/add"
+           class="btn btn-primary fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i>Add Employee
+        </a>
+    </div>
+</div>
 
-				<div class="card card-soft p-3">
-					<div class="table-responsive">
-						<table class="table table-bordered table-hover align-middle mb-0">
-							<thead class="table-light">
-								<tr>
-									<th>ID</th>
-									<th>Emp Code</th>
-									<th>Name</th>
-									<th>Role</th>
-									<th>Department</th>
-									<th>Designation</th>
-									<th>Status</th>
-									<th>Yearly Limit</th>
-									<th>Actions</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr th:each="e : ${employees}"
-									th:classappend="${e.enabled == false} ? 'table-warning'">
-									<td th:text="${e.id}"></td>
-									<td th:text="${e.employeeCode}"></td>
-									<td th:text="${e.name}"></td>
-									<td><span class="badge bg-secondary" th:text="${e.role}"></span></td>
-									<td th:text="${e.department}"></td>
-									<td th:text="${e.designation}"></td>
-									<td><span th:if="${e.enabled == true}"
-										class="badge bg-success">Active</span> <span
-										th:if="${e.enabled == false}" class="badge bg-danger">Suspended</span>
-									</td>
-									<td
-										th:text="${e.yearlyLimit != null ? '₹' + e.yearlyLimit : '—'}"></td>
-									<td>
-										<div class="d-flex flex-wrap gap-1">
-											<a th:href="@{'/admin/employees/edit/' + ${e.id}}"
-												class="btn btn-sm btn-outline-primary">Edit</a>
+<!-- ═══ FLASH MESSAGES ════════════════════════════════════ -->
+<div th:if="${success}"
+     class="alert border-0 d-flex align-items-center gap-2 mb-3"
+     style="background:#d1e7dd;color:#0a3622;border-radius:12px;">
+    <i class="bi bi-check-circle-fill fs-5"></i>
+    <span th:text="${success}"></span>
+    <button class="btn-close ms-auto"
+            onclick="this.parentElement.remove()"></button>
+</div>
+<div th:if="${error}"
+     class="alert border-0 d-flex align-items-center gap-2 mb-3"
+     style="background:#f8d7da;color:#58151c;border-radius:12px;">
+    <i class="bi bi-exclamation-circle-fill fs-5"></i>
+    <span th:text="${error}"></span>
+    <button class="btn-close ms-auto"
+            onclick="this.parentElement.remove()"></button>
+</div>
 
-											<form th:if="${e.enabled == true}"
-												th:action="@{'/admin/employees/suspend/' + ${e.id}}"
-												method="post" style="display: inline">
-												<button class="btn btn-sm btn-warning"
-													onclick="return confirm('Suspend this employee?')">Suspend</button>
-											</form>
+<!-- ═══ EMPLOYEE TABLE ════════════════════════════════════ -->
+<div class="card card-soft p-4">
 
-											<form th:if="${e.enabled == false}"
-												th:action="@{'/admin/employees/activate/' + ${e.id}}"
-												method="post" style="display: inline">
-												<button class="btn btn-sm btn-success">Activate</button>
-											</form>
+    <!-- Search -->
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div class="text-muted small">
+            <span id="empVisible"
+                  th:text="${#lists.size(employees)}">0</span>
+            employees shown
+        </div>
+        <div class="d-flex gap-2">
+            <input type="text" id="empSearch"
+                   class="search-bar"
+                   placeholder="🔍 Search name, ID, department..."
+                   style="width:250px;"
+                   oninput="filterEmployees()">
+            <select id="roleFilter"
+                    class="search-bar"
+                    onchange="filterEmployees()"
+                    style="width:160px;">
+                <option value="">All Roles</option>
+                <option value="ROLE_EMPLOYEE">Employee</option>
+                <option value="ROLE_RECEPTION">Reception</option>
+                <option value="ROLE_MEDICAL_OFFICER">Medical Officer</option>
+                <option value="ROLE_FINANCE_OFFICER">Finance Officer</option>
+                <option value="ROLE_ADMIN">Admin</option>
+            </select>
+        </div>
+    </div>
 
-											<form th:action="@{'/admin/employees/delete/' + ${e.id}}"
-												method="post" style="display: inline">
-												<button class="btn btn-sm btn-danger"
-													onclick="return confirm('Delete permanently?')">Delete</button>
-											</form>
-										</div>
-									</td>
-								</tr>
-								<tr th:if="${#lists.isEmpty(employees)}">
-									<td colspan="9" class="text-center text-muted py-4">No
-										employees found.</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				</div>
-			</div>
-		</main>
-	</div>
-	<div th:replace="fragments/footer :: footer"></div>
-	<script
-		src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle" id="empTable">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Emp Code</th>
+            <th>Name</th>
+            <th>Role</th>
+            <th>Department</th>
+            <th>Designation</th>
+            <th>Status</th>
+            <th>Yearly Limit</th>
+            <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="e : ${employees}"
+            th:data-name="${e.name != null ? e.name : ''}"
+            th:data-empid="${e.employeeId}"
+            th:data-dept="${e.department != null ? e.department : ''}"
+            th:data-role="${e.role != null ? e.role : ''}"
+            th:classappend="${e.enabled == false} ? 'table-warning'">
+
+            <!-- ID -->
+            <td class="text-muted small" th:text="${e.id}"></td>
+
+            <!-- Emp Code -->
+            <td>
+                <div class="fw-semibold small"
+                     th:text="${e.employeeCode}"></div>
+            </td>
+
+            <!-- Name -->
+            <td>
+                <div class="fw-semibold"
+                     th:text="${e.name != null ? e.name : '—'}"></div>
+                <div class="text-muted"
+                     style="font-size:0.72rem;"
+                     th:text="${e.email != null ? e.email : ''}"></div>
+            </td>
+
+            <!-- Role — color per role -->
+            <td>
+                <span class="role-badge"
+                      th:classappend="
+                          ${e.role == 'ROLE_EMPLOYEE'}
+                              ? 'role-employee' :
+                          (${e.role == 'ROLE_RECEPTION'}
+                              ? 'role-reception' :
+                          (${e.role == 'ROLE_MEDICAL_OFFICER'}
+                              ? 'role-medical' :
+                          (${e.role == 'ROLE_FINANCE_OFFICER'}
+                              ? 'role-finance' :
+                          (${e.role == 'ROLE_ADMIN'}
+                              ? 'role-admin' :
+                              'role-other'))))"
+                      th:text="${e.role != null
+                          ? e.role.replace('ROLE_','')
+                          : '—'}">
+                </span>
+            </td>
+
+            <!-- Department -->
+            <td class="small"
+                th:text="${e.department != null ? e.department : '—'}"></td>
+
+            <!-- Designation -->
+            <td class="small"
+                th:text="${e.designation != null ? e.designation : '—'}"></td>
+
+            <!-- Status -->
+            <td>
+                <span class="emp-status"
+                      th:classappend="${e.enabled != false}
+                          ? 'status-active' : 'status-suspended'"
+                      th:text="${e.enabled != false ? 'Active' : 'Suspended'}">
+                </span>
+            </td>
+
+            <!-- Yearly Limit — with progress bar -->
+            <!-- FIX: format as integer to avoid 2.0E7 -->
+            <td style="min-width:130px;">
+                <div th:if="${e.yearlyLimit != null}">
+                    <div class="small fw-semibold">
+                        ₹<span th:text="${#numbers.formatDecimal(
+                            e.yearlyLimit, 1, 'COMMA', 0, 'POINT')}">
+                        </span>
+                    </div>
+                    <div th:if="${e.totalClaimed != null and e.totalClaimed > 0}">
+                        <div class="limit-bar">
+                            <div class="limit-bar-fill"
+                                 th:style="'width:' +
+                                     ${T(java.lang.Math).min(100,
+                                         (e.totalClaimed / e.yearlyLimit) * 100)}
+                                     + '%'">
+                            </div>
+                        </div>
+                        <div class="text-muted" style="font-size:0.68rem;">
+                            Used ₹<span th:text="${#numbers.formatDecimal(
+                                e.totalClaimed, 1, 'COMMA', 0, 'POINT')}">
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <span th:if="${e.yearlyLimit == null}"
+                      class="text-muted small">—</span>
+            </td>
+
+            <!-- Actions -->
+            <td>
+                <div class="d-flex gap-1 flex-wrap">
+                    <a th:href="@{'/admin/employees/edit/' + ${e.id}}"
+                       class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+
+                    <form th:if="${e.enabled != false}"
+                          th:action="@{'/admin/employees/suspend/' + ${e.id}}"
+                          method="post" style="display:inline">
+                        <button class="btn btn-sm btn-warning"
+                                onclick="return confirm(
+                                    'Suspend this employee?\n\n'
+                                    + 'They will not be able to login.')">
+                            <i class="bi bi-pause-circle"></i>
+                        </button>
+                    </form>
+
+                    <form th:if="${e.enabled == false}"
+                          th:action="@{'/admin/employees/activate/' + ${e.id}}"
+                          method="post" style="display:inline">
+                        <button class="btn btn-sm btn-success"
+                                onclick="return confirm('Activate this employee?')">
+                            <i class="bi bi-play-circle"></i>
+                        </button>
+                    </form>
+
+                    <form th:action="@{'/admin/employees/delete/' + ${e.id}}"
+                          method="post" style="display:inline">
+                        <button class="btn btn-sm btn-danger"
+                                onclick="return confirm(
+                                    '⚠️ Delete permanently?\n\n'
+                                    + 'This cannot be undone.')">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+
+        <tr th:if="${#lists.isEmpty(employees)}">
+            <td colspan="9" class="text-center py-5 text-muted">
+                <i class="bi bi-people d-block fs-2 mb-2"></i>
+                No employees found
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+
+    <div id="empNoResults"
+         class="text-center py-4 text-muted d-none">
+        <i class="bi bi-search d-block fs-2 mb-2"></i>
+        No employees match your search
+    </div>
+
+</div>
+
+</div>
+</main>
+</div>
+
+<div th:replace="fragments/footer :: footer"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function filterEmployees() {
+    const search = document.getElementById('empSearch')
+        .value.toLowerCase().trim();
+    const role   = document.getElementById('roleFilter').value;
+    const rows   = document.querySelectorAll(
+        '#empTable tbody tr[data-name]');
+    let visible  = 0;
+
+    rows.forEach(row => {
+        const name  = (row.dataset.name  || '').toLowerCase();
+        const empid = (row.dataset.empid || '').toLowerCase();
+        const dept  = (row.dataset.dept  || '').toLowerCase();
+        const eRole = (row.dataset.role  || '');
+
+        const matchSearch = !search
+            || name.includes(search)
+            || empid.includes(search)
+            || dept.includes(search);
+        const matchRole = !role || eRole === role;
+
+        if (matchSearch && matchRole) {
+            row.style.display = '';
+            visible++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+
+    document.getElementById('empVisible').textContent = visible;
+    document.getElementById('empNoResults')
+        .classList.toggle('d-none', visible > 0);
+}
+
+// Auto-dismiss alerts
+setTimeout(() => {
+    document.querySelectorAll('.alert').forEach(el => {
+        el.style.transition = 'opacity 0.5s';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 500);
+    });
+}, 5000);
+</script>
 </body>
 </html>

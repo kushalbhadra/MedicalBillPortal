@@ -2,271 +2,885 @@
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Medical Officer Dashboard</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body { background: #f4f6fb; }
-        .card-soft { border: 0; border-radius: 18px; box-shadow: 0 12px 35px rgba(0,0,0,0.06); }
-    </style>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Medical Officer Dashboard</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+/* ── Base ───────────────────────────────────────── */
+body { background: #f4f6fb; font-family: 'Segoe UI', sans-serif; }
+
+/* ── Card ───────────────────────────────────────── */
+.card-soft {
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+}
+
+/* ── Stat Cards ─────────────────────────────────── */
+.stat-card {
+    border: 0;
+    border-radius: 16px;
+    padding: 1.25rem 1.5rem;
+    color: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+    transition: transform 0.2s, box-shadow 0.2s;
+    height: 100%;
+}
+.stat-card.clickable { cursor: pointer; }
+.stat-card.clickable:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.18);
+}
+.stat-card .stat-icon  { font-size: 1.6rem; opacity: 0.85; margin-bottom: 0.5rem; }
+.stat-card .stat-label { font-size: 0.8rem; opacity: 0.8; font-weight: 500; }
+.stat-card .stat-value { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.stat-card .stat-hint  { font-size: 0.72rem; opacity: 0.65; margin-top: 4px; }
+
+.stat-green  { background: linear-gradient(135deg, #1B5E20, #2E7D32); }
+.stat-red    { background: linear-gradient(135deg, #B71C1C, #C62828); }
+.stat-amber  { background: linear-gradient(135deg, #E65100, #F57C00); }
+.stat-gray   { background: linear-gradient(135deg, #424242, #616161); }
+
+/* ── Flash Messages ─────────────────────────────── */
+.flash-msg {
+    border-radius: 12px;
+    border: 0;
+    padding: 0.85rem 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 500;
+    margin-bottom: 1rem;
+}
+.flash-success { background: #d1e7dd; color: #0a3622; }
+.flash-error   { background: #f8d7da; color: #58151c; }
+.flash-info    { background: #cfe2ff; color: #084298; }
+
+/* ── Table ──────────────────────────────────────── */
+.table thead th {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #555;
+    background: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+    white-space: nowrap;
+}
+.table tbody tr:hover { background: #f0f4ff; }
+
+/* ── Section Header ─────────────────────────────── */
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+}
+.section-header .section-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; flex-shrink: 0;
+}
+.section-header h5 { margin: 0; font-weight: 700; }
+.section-header .section-count {
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: #888;
+    font-weight: 500;
+}
+
+/* ── Item Review Table ──────────────────────────── */
+.item-review-table { font-size: 0.82rem; }
+.item-review-table th { font-size: 0.75rem; }
+.covered-check {
+    width: 20px; height: 20px;
+    cursor: pointer; accent-color: #198754;
+}
+
+/* ── Status Badges ──────────────────────────────── */
+.badge-pill {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: inline-block;
+}
+
+/* ── Page Header ────────────────────────────────── */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.page-header h2 { font-weight: 800; margin: 0; }
+.page-header .sub { color: #888; font-size: 0.85rem; margin-top: 2px; }
+
+/* ── Reports badge ──────────────────────────────── */
+.report-btn {
+    font-size: 0.75rem;
+    padding: 3px 8px;
+    border-radius: 8px;
+}
+</style>
 </head>
+
 <body>
 <div th:replace="fragments/header :: header"></div>
+
 <div class="d-flex">
-    <div th:replace="fragments/sidebar :: sidebar"></div>
-    <main class="flex-grow-1 p-4">
-        <div class="container-fluid">
+<div th:replace="fragments/sidebar :: sidebar"></div>
 
-            <h2 class="fw-bold mb-4">Medical Officer Module</h2>
+<main class="flex-grow-1 p-4">
+<div class="container-fluid">
 
-            <!-- Flash Messages -->
-            <div th:if="${success}" class="alert alert-success alert-dismissible">
-                <span th:text="${success}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-            <div th:if="${error}" class="alert alert-danger alert-dismissible">
-                <span th:text="${error}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-            <div th:if="${info}" class="alert alert-info alert-dismissible">
-                <span th:text="${info}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-
-            <!-- TODAY STATS -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-4">
-                    <div class="card text-white" style="border-radius:18px;background:#198754;">
-                        <div class="card-body">
-                            <div class="small">Approved Today</div>
-                            <div class="fs-3 fw-bold" th:text="${todayApproved}">0</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card text-white" style="border-radius:18px;background:#dc3545;">
-                        <div class="card-body">
-                            <div class="small">Rejected Today</div>
-                            <div class="fs-3 fw-bold" th:text="${todayRejected}">0</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card text-dark" style="border-radius:18px;background:#ffc107;">
-                        <div class="card-body">
-                            <div class="small">Sent Back Today</div>
-                            <div class="fs-3 fw-bold" th:text="${todaySentBack}">0</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- SECTION 1: CLAIMS TO REVIEW -->
-            <div class="card card-soft p-4 mb-4">
-                <h5 class="mb-3">Verified Claims (Ready for Medical Review)</h5>
-                <div class="table-responsive">
-                    <table class="table table-bordered align-middle">
-                        <thead class="table-light">
-                        <tr>
-                            <th>Claim ID</th>
-                            <th>Employee</th>
-                            <th>Date</th>
-                            <th>Total Amount</th>
-                            <th>GST</th>
-                            <th>Bill</th>
-                            <th>Employee Remarks</th>
-                            <th>Actions</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="c : ${claims}">
-                            <td>
-                                <span th:text="${c.claimId}"></span><br/>
-                                <a th:href="@{/claims/{id}/history(id=${c.id},source='medical')}"
-                                   class="small text-info">View History</a>
-                            </td>
-                            <td th:text="${c.employee != null ? c.employee.name : 'N/A'}"></td>
-                            <td th:text="${c.claimDate}"></td>
-                            <td th:text="${c.totalAmount}"></td>
-                            <td th:text="${c.gstNumber}"></td>
-                            <td>
-                                <div th:if="${c.billPath != null}" class="d-flex flex-column gap-1">
-                                    <a th:href="@{'/files/view/' + ${c.id}}"
-                                       target="_blank" class="btn btn-sm btn-outline-primary">View Bill</a>
-                                    <a th:href="@{'/files/download/' + ${c.id}}"
-                                       class="btn btn-sm btn-success">Download</a>
-                                </div>
-                                <span th:if="${c.billPath == null}" class="text-muted small">-</span>
-                            </td>
-                            <td style="max-width:150px;">
-                                <small class="text-muted"
-                                       th:text="${c.remarks != null ? c.remarks : '—'}"></small>
-                            </td>
-                            <td style="min-width:270px;">
-                                <div class="d-grid gap-2">
-                                    <!-- APPROVE -->
-                                    <form th:action="@{'/medical/approve/' + ${c.id}}" method="post">
-                                        <input type="number" name="approvedAmount" step="0.01"
-                                               class="form-control form-control-sm mb-1"
-                                               th:placeholder="${'Max: ₹' + c.totalAmount}" required>
-                                        <input type="text" name="remarks"
-                                               class="form-control form-control-sm mb-1"
-                                               placeholder="Approval remarks" required>
-                                        <button class="btn btn-success btn-sm w-100">✅ Approve</button>
-                                    </form>
-                                    <!-- REJECT -->
-                                    <form th:action="@{'/medical/reject/' + ${c.id}}" method="post">
-                                        <input type="text" name="remarks"
-                                               class="form-control form-control-sm mb-1"
-                                               placeholder="Rejection reason" required>
-                                        <button class="btn btn-danger btn-sm w-100">❌ Reject</button>
-                                    </form>
-                                    <!-- SEND BACK TO RECEPTION -->
-                                    <form th:action="@{'/medical/send-back/' + ${c.id}}" method="post">
-                                        <input type="text" name="sendBackReason"
-                                               class="form-control form-control-sm mb-1"
-                                               placeholder="Reason for sending back" required>
-                                        <button class="btn btn-outline-warning btn-sm w-100">
-                                            ↩ Send Back to Reception
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(claims)}">
-                            <td colspan="8" class="text-center text-muted py-4">
-                                No claims pending medical review.
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- SECTION 2: REJECTED CLAIMS (Send back to Reception) -->
-            <div class="card card-soft p-4 mb-4">
-                <h5 class="mb-3 text-danger">❌ Rejected Claims (Send Back to Reception)</h5>
-                <div class="table-responsive">
-                    <table class="table table-bordered align-middle">
-                        <thead class="table-light">
-                        <tr>
-                            <th>Claim ID</th>
-                            <th>Employee</th>
-                            <th>Total Amount</th>
-                            <th>Rejection Reason</th>
-                            <th>Send Back to Reception</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="c : ${rejectedClaims}">
-                            <td>
-                                <span th:text="${c.claimId}"></span><br/>
-                                <a th:href="@{/claims/{id}/history(id=${c.id},source='medical')}"
-                                   class="small text-info">View History</a>
-                            </td>
-                            <td th:text="${c.employee != null ? c.employee.name : 'N/A'}"></td>
-                            <td th:text="${c.totalAmount}"></td>
-                            <td class="text-danger small" th:text="${c.remarks}"></td>
-                            <td>
-                                <form th:action="@{'/medical/send-back/' + ${c.id}}" method="post">
-                                    <input type="text" name="sendBackReason"
-                                           class="form-control form-control-sm mb-1"
-                                           placeholder="Message for Reception" required>
-                                    <button class="btn btn-warning btn-sm w-100">↩ Send Back</button>
-                                </form>
-                            </td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(rejectedClaims)}">
-                            <td colspan="5" class="text-center text-muted py-3">
-                                No rejected claims to send back.
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- SECTION 3: RETURNED FROM FINANCE -->
-            <div class="card card-soft p-4 mb-4">
-                <h5 class="mb-3 text-warning">🔁 Claims Returned by Finance</h5>
-                <div class="table-responsive">
-                    <table class="table table-bordered align-middle">
-                        <thead class="table-light">
-                        <tr>
-                            <th>Claim ID</th>
-                            <th>Employee</th>
-                            <th>Approved Amount</th>
-                            <th>Finance Remarks</th>
-                            <th>Action</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="c : ${financeReturnedClaims}">
-                            <td>
-                                <span th:text="${c.claimId}"></span><br/>
-                                <a th:href="@{/claims/{id}/history(id=${c.id},source='medical')}"
-                                   class="small text-info">View History</a>
-                            </td>
-                            <td th:text="${c.employee != null ? c.employee.name : 'N/A'}"></td>
-                            <td th:text="${c.approvedAmount != null ? c.approvedAmount : 0}"></td>
-                            <td class="small text-muted" th:text="${c.remarks}"></td>
-                            <td>
-                                <form th:action="@{'/medical/approve/' + ${c.id}}" method="post">
-                                    <input type="number" name="approvedAmount" step="0.01"
-                                           class="form-control form-control-sm mb-1"
-                                           th:placeholder="${'Max: ₹' + c.totalAmount}" required>
-                                    <input type="text" name="remarks"
-                                           class="form-control form-control-sm mb-1"
-                                           placeholder="Re-approval remarks" required>
-                                    <button class="btn btn-success btn-sm w-100">✅ Re-Approve</button>
-                                </form>
-                            </td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(financeReturnedClaims)}">
-                            <td colspan="5" class="text-center text-muted py-3">
-                                No claims returned by Finance.
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- SECTION 4: ALL MEDICAL ACTIVITY -->
-            <div class="card card-soft p-4">
-                <h5 class="mb-3">📋 All Medical Activity</h5>
-                <div class="table-responsive">
-                    <table class="table table-sm table-bordered align-middle">
-                        <thead class="table-light">
-                        <tr>
-                            <th>Claim ID</th>
-                            <th>Old Status</th>
-                            <th>New Status</th>
-                            <th>Remarks</th>
-                            <th>Time</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:each="h : ${allHistory}">
-                            <td th:text="${h.claim != null ? h.claim.claimId : '—'}"></td>
-                            <td th:text="${h.oldStatus}"></td>
-                            <td th:text="${h.newStatus}"></td>
-                            <td class="small" th:text="${h.remarks}"></td>
-                            <td class="small" th:text="${h.changedAt}"></td>
-                        </tr>
-                        <tr th:if="${#lists.isEmpty(allHistory)}">
-                            <td colspan="5" class="text-center text-muted py-3">No activity yet.</td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-        </div>
-    </main>
+<!-- ═══ PAGE HEADER ═══════════════════════════════════════ -->
+<div class="page-header">
+    <div>
+        <h2>🏥 Medical Officer Module</h2>
+        <div class="sub">Review claims, approve items, forward to Finance</div>
+    </div>
+    <div class="text-muted small d-flex align-items-center gap-2">
+        <i class="bi bi-clock"></i>
+        <span id="liveClock"></span>
+    </div>
 </div>
+
+<!-- ═══ FLASH MESSAGES ════════════════════════════════════ -->
+<div th:if="${success}" class="flash-msg flash-success">
+    <i class="bi bi-check-circle-fill fs-5"></i>
+    <span th:text="${success}"></span>
+    <button type="button" class="btn-close ms-auto"
+            onclick="this.parentElement.remove()"></button>
+</div>
+<div th:if="${error}" class="flash-msg flash-error">
+    <i class="bi bi-exclamation-circle-fill fs-5"></i>
+    <span th:text="${error}"></span>
+    <button type="button" class="btn-close ms-auto"
+            onclick="this.parentElement.remove()"></button>
+</div>
+<div th:if="${info}" class="flash-msg flash-info">
+    <i class="bi bi-info-circle-fill fs-5"></i>
+    <span th:text="${info}"></span>
+    <button type="button" class="btn-close ms-auto"
+            onclick="this.parentElement.remove()"></button>
+</div>
+
+<!-- ═══ LIFETIME STATS ════════════════════════════════════ -->
+<div class="row g-3 mb-4">
+
+    <!-- Approved All Time -->
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-green clickable"
+             data-bs-toggle="modal" data-bs-target="#medModalApproved">
+            <div class="stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+            <div class="stat-label">Approved (All Time)</div>
+            <div class="stat-value" th:text="${#lists.size(lifetimeApproved)}">0</div>
+            <div class="stat-hint">Click to view claim IDs →</div>
+        </div>
+    </div>
+
+    <!-- Rejected All Time -->
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-red clickable"
+             data-bs-toggle="modal" data-bs-target="#medModalRejected">
+            <div class="stat-icon"><i class="bi bi-x-circle-fill"></i></div>
+            <div class="stat-label">Rejected (All Time)</div>
+            <div class="stat-value" th:text="${#lists.size(lifetimeRejected)}">0</div>
+            <div class="stat-hint">Click to view claim IDs →</div>
+        </div>
+    </div>
+
+    <!-- Sent Back All Time -->
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-amber clickable"
+             data-bs-toggle="modal" data-bs-target="#medModalSentBack">
+            <div class="stat-icon"><i class="bi bi-arrow-counterclockwise"></i></div>
+            <div class="stat-label">Sent Back (All Time)</div>
+            <div class="stat-value" th:text="${#lists.size(lifetimeSentBack)}">0</div>
+            <div class="stat-hint">Click to view claim IDs →</div>
+        </div>
+    </div>
+
+    <!-- Today Summary — not clickable -->
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-gray">
+            <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+            <div class="stat-label">Today's Activity</div>
+            <div class="stat-value">
+                <span th:text="${todayApproved}">0</span>
+                <span style="font-size:1rem;opacity:0.6"> / </span>
+                <span th:text="${todayRejected}">0</span>
+            </div>
+            <div class="stat-hint">Approved / Rejected today</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══ SECTION 1: CLAIMS TO REVIEW ══════════════════════ -->
+<div class="card card-soft p-4 mb-4">
+
+    <div class="section-header">
+        <div class="section-icon bg-primary bg-opacity-10 text-primary">
+            <i class="bi bi-clipboard2-pulse"></i>
+        </div>
+        <h5 class="text-primary">Claims Ready for Medical Review</h5>
+        <span class="section-count"
+              th:text="${#lists.size(claims)} + ' pending'"></span>
+    </div>
+
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead>
+        <tr>
+            <th>Claim ID</th>
+            <th>Employee</th>
+            <th>Date</th>
+            <th>Amount</th>
+            <th>Bill No.</th>
+            <th>Documents</th>
+            <th>Employee Notes</th>
+            <th style="min-width:320px;">Medical Review</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${claims}">
+
+            <!-- CLAIM ID -->
+            <td>
+                <div class="fw-semibold small" th:text="${c.claimId}"></div>
+                <a th:href="@{/claims/{id}/history(id=${c.id},source='medical')}"
+                   class="small text-info">
+                    <i class="bi bi-clock-history me-1"></i>History
+                </a>
+            </td>
+
+            <!-- EMPLOYEE -->
+            <td>
+                <div class="fw-semibold small"
+                     th:text="${c.employee != null ? c.employee.name : 'N/A'}"></div>
+                <div class="text-muted" style="font-size:0.72rem;"
+                     th:text="${c.employee != null ? c.employee.employeeId : ''}"></div>
+            </td>
+
+            <!-- DATE -->
+            <td class="small" th:text="${c.claimDate}"></td>
+
+            <!-- AMOUNT -->
+            <td>
+                <div class="fw-bold">
+                    ₹<span th:text="${c.totalAmount}"></span>
+                </div>
+                <div class="text-muted" style="font-size:0.72rem;">Total claimed</div>
+            </td>
+
+            <!-- BILL NO -->
+            <td class="small fw-semibold"
+                th:text="${c.billNo != null ? c.billNo : '—'}"></td>
+
+            <!-- DOCUMENTS — Bill + Reports -->
+            <td>
+                <!-- Bill -->
+                <div th:if="${c.billPath != null}" class="mb-2">
+                    <div class="text-muted mb-1"
+                         style="font-size:0.72rem;font-weight:600;">BILL</div>
+                    <div class="d-flex gap-1 flex-wrap">
+                        <a th:href="@{'/files/view/' + ${c.id}}"
+                           target="_blank"
+                           class="btn btn-outline-primary report-btn">
+                            <i class="bi bi-eye"></i> View
+                        </a>
+                        <a th:href="@{'/files/download/' + ${c.id}}"
+                           class="btn btn-outline-secondary report-btn">
+                            <i class="bi bi-download"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Reports -->
+                <div>
+                    <div class="text-muted mb-1"
+                         style="font-size:0.72rem;font-weight:600;">REPORTS</div>
+                    <div class="d-flex gap-1 flex-wrap">
+                        <a th:href="@{'/files/report/view/' + ${c.id}}"
+                           target="_blank"
+                           class="btn btn-outline-info report-btn">
+                            <i class="bi bi-file-earmark-medical"></i> View
+                        </a>
+                        <a th:href="@{'/files/report/download/' + ${c.id}}"
+                           class="btn btn-outline-secondary report-btn">
+                            <i class="bi bi-download"></i>
+                        </a>
+                    </div>
+                </div>
+            </td>
+
+            <!-- EMPLOYEE NOTES — show only last line -->
+            <td style="max-width:140px;">
+                <small class="text-muted"
+                       th:if="${c.remarks != null}"
+                       th:text="${#strings.length(c.remarks) > 80
+                           ? #strings.substring(c.remarks,0,80) + '...'
+                           : c.remarks}">
+                </small>
+                <span th:if="${c.remarks == null}" class="text-muted small">—</span>
+            </td>
+
+            <!-- MEDICAL REVIEW — item table if items exist, else simple form -->
+            <td>
+
+                <!-- ── ITEM-LEVEL REVIEW (when items saved) ── -->
+                <div th:if="${c.items != null and !#lists.isEmpty(c.items)}">
+                    <form th:action="@{'/medical/review/' + ${c.id}}" method="post">
+
+                        <div class="table-responsive mb-2">
+                        <table class="table table-sm table-bordered item-review-table mb-1">
+                            <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Qty</th>
+                                <th>Price</th>
+                                <th>Total</th>
+                                <th title="Cover this item?">✓</th>
+                                <th>Reject Reason</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${c.items}">
+                                <td>
+                                    <div th:text="${item.itemName}" class="fw-semibold"></div>
+                                    <div class="text-muted"
+                                         style="font-size:0.7rem;"
+                                         th:text="${item.type}"></div>
+                                </td>
+                                <td th:text="${item.quantity}"></td>
+                                <td th:text="'₹' + ${item.price}"></td>
+                                <td class="fw-semibold text-primary"
+                                    th:text="'₹' + ${item.quantity * item.price}"></td>
+                                <td class="text-center">
+                                    <input type="checkbox"
+                                           th:name="'covered_' + ${item.id}"
+                                           th:checked="${item.covered}"
+                                           class="covered-check form-check-input">
+                                </td>
+                                <td>
+                                    <input type="text"
+                                           th:name="'reason_' + ${item.id}"
+                                           class="form-control form-control-sm"
+                                           placeholder="Reason if rejected"
+                                           style="min-width:110px;font-size:0.75rem;">
+                                </td>
+                            </tr>
+                            </tbody>
+                            <tfoot>
+                            <tr class="table-success">
+                                <td colspan="3"
+                                    class="text-end fw-bold small">
+                                    Auto Approved →
+                                </td>
+                                <td colspan="3"
+                                    class="fw-bold small text-success">
+                                    Calculated from ✓ items
+                                </td>
+                            </tr>
+                            </tfoot>
+                        </table>
+                        </div>
+
+                        <input type="text" name="overallRemarks"
+                               class="form-control form-control-sm mb-2"
+                               placeholder="Overall remarks (optional)">
+
+                        <button class="btn btn-success btn-sm w-100 fw-semibold"
+                                onclick="return confirm(
+                                    'Submit medical review?\n\n'
+                                    + 'Approved amount will be calculated '
+                                    + 'automatically from checked items.')">
+                            <i class="bi bi-clipboard2-check me-1"></i>
+                            Submit Review
+                        </button>
+
+                    </form>
+                </div>
+
+                <!-- ── SIMPLE APPROVE/REJECT (no items saved) ── -->
+                <div th:if="${c.items == null or #lists.isEmpty(c.items)}">
+
+                    <div class="alert alert-warning py-1 px-2 mb-2"
+                         style="font-size:0.75rem;border-radius:8px;">
+                        <i class="bi bi-info-circle me-1"></i>
+                        No item breakdown. Manual review.
+                    </div>
+
+                    <!-- Approve -->
+                    <form th:action="@{'/medical/approve/' + ${c.id}}"
+                          method="post" class="mb-2">
+                        <input type="number" name="approvedAmount"
+                               step="0.01" class="form-control form-control-sm mb-1"
+                               th:placeholder="'Max ₹' + ${c.totalAmount}"
+                               th:max="${c.totalAmount}" required>
+                        <input type="text" name="remarks"
+                               class="form-control form-control-sm mb-1"
+                               placeholder="Approval remarks" required>
+                        <button class="btn btn-success btn-sm w-100"
+                                th:onclick="'return confirm(\'Approve this claim for the entered amount?\')'">
+                            <i class="bi bi-check-circle me-1"></i>Approve
+                        </button>
+                    </form>
+
+                    <!-- Reject -->
+                    <form th:action="@{'/medical/reject/' + ${c.id}}"
+                          method="post" class="mb-2">
+                        <input type="text" name="remarks"
+                               class="form-control form-control-sm mb-1"
+                               placeholder="Rejection reason" required>
+                        <button class="btn btn-danger btn-sm w-100"
+                                onclick="return confirm('Reject this claim?')">
+                            <i class="bi bi-x-circle me-1"></i>Reject
+                        </button>
+                    </form>
+
+                </div>
+
+                <!-- ── SEND BACK — always visible ── -->
+                <hr class="my-2">
+                <form th:action="@{'/medical/send-back/' + ${c.id}}"
+                      method="post">
+                    <input type="text" name="sendBackReason"
+                           class="form-control form-control-sm mb-1"
+                           placeholder="Reason for sending back" required>
+                    <button class="btn btn-outline-warning btn-sm w-100"
+                            onclick="return confirm(
+                                'Send this claim back to Reception?\n\n'
+                                + 'Reception will need to re-verify the hard copy.')">
+                        <i class="bi bi-arrow-return-left me-1"></i>
+                        Send Back to Reception
+                    </button>
+                </form>
+
+            </td>
+        </tr>
+
+        <tr th:if="${#lists.isEmpty(claims)}">
+            <td colspan="8" class="text-center py-5">
+                <i class="bi bi-inbox text-muted"
+                   style="font-size:2.5rem;display:block;margin-bottom:0.5rem;"></i>
+                <div class="text-muted fw-semibold">No claims pending review</div>
+                <div class="text-muted small">
+                    Claims will appear here after Reception verification
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<!-- ═══ SECTION 2: REJECTED — SEND BACK TO RECEPTION ═════ -->
+<div class="card card-soft p-4 mb-4">
+
+    <div class="section-header">
+        <div class="section-icon bg-danger bg-opacity-10 text-danger">
+            <i class="bi bi-x-circle"></i>
+        </div>
+        <h5 class="text-danger">Rejected Claims — Send Back to Reception</h5>
+        <span class="section-count"
+              th:text="${#lists.size(rejectedClaims)} + ' claims'"></span>
+    </div>
+
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead>
+        <tr>
+            <th>Claim ID</th>
+            <th>Employee</th>
+            <th>Total Amount</th>
+            <th>Rejection Reason</th>
+            <th>Send Back</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${rejectedClaims}">
+            <td>
+                <div class="fw-semibold small" th:text="${c.claimId}"></div>
+                <a th:href="@{/claims/{id}/history(id=${c.id},source='medical')}"
+                   class="small text-info">
+                    <i class="bi bi-clock-history me-1"></i>History
+                </a>
+            </td>
+            <td th:text="${c.employee != null ? c.employee.name : 'N/A'}"></td>
+            <td class="fw-bold">
+                ₹<span th:text="${c.totalAmount}"></span>
+            </td>
+            <td>
+                <small class="text-danger"
+                       th:text="${#strings.length(c.remarks) > 100
+                           ? #strings.substring(c.remarks,0,100) + '...'
+                           : c.remarks}">
+                </small>
+            </td>
+            <td>
+                <form th:action="@{'/medical/send-back/' + ${c.id}}"
+                      method="post">
+                    <input type="text" name="sendBackReason"
+                           class="form-control form-control-sm mb-1"
+                           placeholder="Message for Reception" required>
+                    <button class="btn btn-warning btn-sm w-100"
+                            onclick="return confirm('Send back to Reception?')">
+                        <i class="bi bi-arrow-return-left me-1"></i>
+                        Send Back
+                    </button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rejectedClaims)}">
+            <td colspan="5" class="text-center text-muted py-4">
+                <i class="bi bi-check-all text-success d-block fs-3 mb-1"></i>
+                No rejected claims to send back
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<!-- ═══ SECTION 3: RETURNED FROM FINANCE ═════════════════ -->
+<div class="card card-soft p-4 mb-4">
+
+    <div class="section-header">
+        <div class="section-icon bg-warning bg-opacity-10 text-warning">
+            <i class="bi bi-arrow-repeat"></i>
+        </div>
+        <h5 class="text-warning">Claims Returned by Finance</h5>
+        <span class="section-count"
+              th:text="${#lists.size(financeReturnedClaims)} + ' claims'"></span>
+    </div>
+
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle">
+        <thead>
+        <tr>
+            <th>Claim ID</th>
+            <th>Employee</th>
+            <th>Prev Approved</th>
+            <th>Finance Remarks</th>
+            <th>Re-Approve</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${financeReturnedClaims}">
+            <td>
+                <div class="fw-semibold small" th:text="${c.claimId}"></div>
+                <a th:href="@{/claims/{id}/history(id=${c.id},source='medical')}"
+                   class="small text-info">
+                    <i class="bi bi-clock-history me-1"></i>History
+                </a>
+            </td>
+            <td th:text="${c.employee != null ? c.employee.name : 'N/A'}"></td>
+            <td class="fw-bold text-success">
+                ₹<span th:text="${c.approvedAmount != null
+                    ? c.approvedAmount : 0}"></span>
+            </td>
+            <td>
+                <small class="text-muted" th:text="${c.remarks}"></small>
+            </td>
+            <td>
+                <form th:action="@{'/medical/approve/' + ${c.id}}"
+                      method="post">
+                    <input type="number" name="approvedAmount"
+                           step="0.01"
+                           class="form-control form-control-sm mb-1"
+                           th:placeholder="'Max ₹' + ${c.totalAmount}"
+                           th:max="${c.totalAmount}" required>
+                    <input type="text" name="remarks"
+                           class="form-control form-control-sm mb-1"
+                           placeholder="Re-approval remarks" required>
+                    <button class="btn btn-success btn-sm w-100"
+                            onclick="return confirm('Re-approve this returned claim?')">
+                        <i class="bi bi-check-circle me-1"></i>Re-Approve
+                    </button>
+                </form>
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(financeReturnedClaims)}">
+            <td colspan="5" class="text-center text-muted py-4">
+                <i class="bi bi-check-all text-success d-block fs-3 mb-1"></i>
+                No claims returned by Finance
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+<!-- ═══ SECTION 4: ALL MEDICAL ACTIVITY ══════════════════ -->
+<div class="card card-soft p-4">
+
+    <div class="section-header">
+        <div class="section-icon bg-secondary bg-opacity-10 text-secondary">
+            <i class="bi bi-journal-text"></i>
+        </div>
+        <h5>All Medical Activity</h5>
+        <span class="section-count"
+              th:text="${#lists.size(allHistory)} + ' records'"></span>
+    </div>
+
+    <div class="table-responsive">
+    <table class="table table-sm table-bordered align-middle">
+        <thead>
+        <tr>
+            <th>Claim ID</th>
+            <th>Old Status</th>
+            <th>New Status</th>
+            <th>Remarks</th>
+            <th>Time</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="h : ${allHistory}">
+            <td class="fw-semibold small"
+                th:text="${h.claim != null ? h.claim.claimId : '—'}"></td>
+            <td>
+                <span class="badge-pill bg-light text-dark border"
+                      th:text="${h.oldStatus}"></span>
+            </td>
+            <td>
+                <span class="badge-pill"
+                      th:classappend="
+                          ${h.newStatus != null
+                              and h.newStatus.contains('APPROVED')}
+                              ? 'bg-success text-white' :
+                          (${h.newStatus != null
+                              and h.newStatus.contains('REJECTED')}
+                              ? 'bg-danger text-white' :
+                          (${h.newStatus != null
+                              and h.newStatus.contains('SUBMITTED')}
+                              ? 'bg-warning text-dark' :
+                              'bg-secondary text-white'))"
+                      th:text="${h.newStatus}">
+                </span>
+            </td>
+            <td class="small text-muted"
+                th:text="${h.remarks}"></td>
+            <td class="small text-muted"
+                th:text="${h.changedAt != null
+                    ? #temporals.format(h.changedAt,'dd MMM yyyy HH:mm')
+                    : '—'}">
+            </td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(allHistory)}">
+            <td colspan="5" class="text-center text-muted py-4">
+                No activity recorded yet
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+</div>
+
+</div><!-- container-fluid -->
+</main>
+</div><!-- d-flex -->
+
+<!-- ═══════════════════════════════════════════════════════
+     LIFETIME STATS MODALS
+═══════════════════════════════════════════════════════ -->
+
+<!-- Modal: Approved -->
+<div class="modal fade" id="medModalApproved" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    Approved Claims — All Time
+                </h5>
+                <button class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Claim ID</th>
+                        <th>Remarks</th>
+                        <th>Time</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="h : ${lifetimeApproved}">
+                        <td>
+                            <a th:href="@{/claims/{id}/history(id=${h.claim.id},source='medical')}"
+                               th:text="${h.claim != null ? h.claim.claimId : '—'}"
+                               class="text-primary fw-semibold"></a>
+                        </td>
+                        <td class="small" th:text="${h.remarks}"></td>
+                        <td class="small text-muted"
+                            th:text="${h.changedAt != null
+                                ? #temporals.format(h.changedAt,'dd MMM yyyy HH:mm')
+                                : '—'}">
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(lifetimeApproved)}">
+                        <td colspan="3" class="text-center text-muted py-3">
+                            No approvals yet
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <span class="text-muted small me-auto"
+                      th:text="${#lists.size(lifetimeApproved)} + ' total approvals'">
+                </span>
+                <button class="btn btn-secondary btn-sm"
+                        data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Rejected -->
+<div class="modal fade" id="medModalRejected" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="bi bi-x-circle-fill me-2"></i>
+                    Rejected Claims — All Time
+                </h5>
+                <button class="btn-close btn-close-white"
+                        data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Claim ID</th>
+                        <th>Reason</th>
+                        <th>Time</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="h : ${lifetimeRejected}">
+                        <td>
+                            <a th:href="@{/claims/{id}/history(id=${h.claim.id},source='medical')}"
+                               th:text="${h.claim != null ? h.claim.claimId : '—'}"
+                               class="text-primary fw-semibold"></a>
+                        </td>
+                        <td class="small text-danger" th:text="${h.remarks}"></td>
+                        <td class="small text-muted"
+                            th:text="${h.changedAt != null
+                                ? #temporals.format(h.changedAt,'dd MMM yyyy HH:mm')
+                                : '—'}">
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(lifetimeRejected)}">
+                        <td colspan="3" class="text-center text-muted py-3">
+                            No rejections yet
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <span class="text-muted small me-auto"
+                      th:text="${#lists.size(lifetimeRejected)} + ' total rejections'">
+                </span>
+                <button class="btn btn-secondary btn-sm"
+                        data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Sent Back -->
+<div class="modal fade" id="medModalSentBack" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">
+                    <i class="bi bi-arrow-counterclockwise me-2"></i>
+                    Sent Back to Reception — All Time
+                </h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th>Claim ID</th>
+                        <th>Reason</th>
+                        <th>Time</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="h : ${lifetimeSentBack}">
+                        <td>
+                            <a th:href="@{/claims/{id}/history(id=${h.claim.id},source='medical')}"
+                               th:text="${h.claim != null ? h.claim.claimId : '—'}"
+                               class="text-primary fw-semibold"></a>
+                        </td>
+                        <td class="small text-muted" th:text="${h.remarks}"></td>
+                        <td class="small text-muted"
+                            th:text="${h.changedAt != null
+                                ? #temporals.format(h.changedAt,'dd MMM yyyy HH:mm')
+                                : '—'}">
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(lifetimeSentBack)}">
+                        <td colspan="3" class="text-center text-muted py-3">
+                            No send-backs yet
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <span class="text-muted small me-auto"
+                      th:text="${#lists.size(lifetimeSentBack)} + ' total sent back'">
+                </span>
+                <button class="btn btn-secondary btn-sm"
+                        data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div th:replace="fragments/footer :: footer"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Live clock
+function updateClock() {
+    const now = new Date();
+    document.getElementById('liveClock').textContent =
+        now.toLocaleString('en-IN', {
+            weekday: 'short',
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+            hour12: true
+        });
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// Auto-dismiss flash messages after 5 seconds
+setTimeout(() => {
+    document.querySelectorAll('.flash-msg').forEach(el => {
+        el.style.transition = 'opacity 0.5s';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 500);
+    });
+}, 5000);
+</script>
+
 </body>
 </html>

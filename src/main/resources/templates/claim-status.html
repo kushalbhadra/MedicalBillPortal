@@ -72,7 +72,7 @@ body {
 								<th>Claim ID</th>
 								<th>Status</th>
 								<th>Amount</th>
-								<th>Remarks</th>
+								<th>Reports</th>
 								<th>Bill</th>
 								<th>Action</th>
 							</tr>
@@ -140,41 +140,33 @@ body {
 									</div>
 								</td>
 
-								<!-- REMARKS -->
-								<td
-									style="max-width: 160px; min-width: 120px; width: 160px; word-break: break-word; white-space: normal; overflow: hidden;">
-									<div
-										th:if="${c.remarks != null and !#strings.isEmpty(c.remarks)}">
-										<span class="small text-muted"
-											style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; max-height: 2.8em;"
-											th:text="${#strings.length(c.remarks) > 60 ?
-                        #strings.substring(c.remarks, 0, 60) + '...' :
-                        c.remarks}">
-										</span>
-										<div class="mt-1">
-											<a
-												th:href="@{/claims/{id}/history(id=${c.id}, source='status')}"
-												class="small" style="font-size: 11px;"> View details → </a>
-										</div>
-									</div> <span
-									th:if="${c.remarks == null or #strings.isEmpty(c.remarks)}"
-									class="text-muted small">—</span>
-								</td>
+							<td style="white-space:nowrap;">
+  <div class="d-flex flex-column gap-1">
+    <a th:href="@{'/files/report/view/' + ${c.id}}"
+       target="_blank" class="btn btn-outline-info btn-sm">
+      <i class="bi bi-file-earmark-medical me-1"></i>View Report
+    </a>
+    <a th:href="@{'/files/report/download/' + ${c.id}}"
+       class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-download me-1"></i>Download
+    </a>
+  </div>
+</td>
 
 								<!-- BILL -->
-								<td style="white-space: nowrap;">
-									<div th:if="${c.billPath != null}"
-										class="d-flex flex-column gap-1">
-										<a th:href="@{'/files/view/' + ${c.id}}" target="_blank"
-											class="btn btn-outline-primary btn-sm"> <i
-											class="bi bi-eye me-1"></i>View
-										</a> <a th:href="@{'/files/download/' + ${c.id}}"
-											class="btn btn-success btn-sm"> <i
-											class="bi bi-download me-1"></i>Download
-										</a>
-									</div> <span th:if="${c.billPath == null}" class="text-muted small">No
-										File</span>
-								</td>
+<td style="white-space:nowrap;">
+  <div th:if="${c.billPath != null}" class="d-flex flex-column gap-1">
+    <a th:href="@{'/files/view/' + ${c.id}}" target="_blank"
+       class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-eye me-1"></i>Bill
+    </a>
+    <a th:href="@{'/files/download/' + ${c.id}}"
+       class="btn btn-success btn-sm">
+      <i class="bi bi-download me-1"></i>Download
+    </a>
+  </div>
+  <span th:if="${c.billPath == null}" class="text-muted small">—</span>
+</td>
 
 								<!-- ACTION -->
 								<td style="white-space: nowrap;"><a

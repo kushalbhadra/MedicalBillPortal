@@ -1,137 +1,569 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-	xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Admin Dashboard</title>
-<link
-	href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
-	rel="stylesheet">
-<link
-	href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css"
-	rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
-body {
-	background: #f4f6fb;
-}
+body { background: #f4f6fb; font-family: 'Segoe UI', sans-serif; }
 
 .card-soft {
-	border: 0;
-	border-radius: 18px;
-	box-shadow: 0 12px 35px rgba(0, 0, 0, 0.06);
+    border: 0;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.06);
 }
 
-.badge-soft {
-	border-radius: 999px;
-	padding: 6px 10px;
-	font-weight: 600;
+/* ── Stat Cards ── */
+.stat-card {
+    border: 0;
+    border-radius: 16px;
+    padding: 1.4rem 1.5rem;
+    color: white;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.12);
+    transition: transform 0.2s, box-shadow 0.2s;
+    height: 100%;
+    position: relative;
+    overflow: hidden;
+}
+.stat-card::after {
+    content: '';
+    position: absolute;
+    right: -15px; top: -15px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+}
+.stat-card .stat-icon  {
+    font-size: 1.8rem;
+    opacity: 0.85;
+    margin-bottom: 0.6rem;
+    display: block;
+}
+.stat-card .stat-label {
+    font-size: 0.78rem;
+    opacity: 0.8;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+.stat-card .stat-value {
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    margin: 4px 0;
+}
+.stat-card .stat-hint {
+    font-size: 0.72rem;
+    opacity: 0.65;
+    margin-top: 4px;
+}
+.stat-blue   { background: linear-gradient(135deg, #1565C0, #1E88E5); }
+.stat-green  { background: linear-gradient(135deg, #1B5E20, #2E7D32); }
+.stat-amber  { background: linear-gradient(135deg, #E65100, #F57C00); }
+.stat-red    { background: linear-gradient(135deg, #B71C1C, #C62828); }
+
+/* ── Page Header ── */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.page-header h2 { font-weight: 800; margin: 0; }
+.page-header .sub { color: #888; font-size: 0.85rem; margin-top: 3px; }
+
+/* ── Table ── */
+.table thead th {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #555;
+    background: #f8f9fa;
+    border-bottom: 2px solid #dee2e6;
+    white-space: nowrap;
+}
+.table tbody tr { transition: background 0.15s; }
+.table tbody tr:hover { background: #f0f4ff; }
+
+/* ── Status Badges ── */
+.status-badge {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    display: inline-block;
+    white-space: nowrap;
+}
+.s-paid     { background:#d1e7dd; color:#0a3622; }
+.s-pending  { background:#fff3cd; color:#664d03; }
+.s-rejected { background:#f8d7da; color:#58151c; }
+.s-hold     { background:#e2d9f3; color:#3d0a91; }
+.s-submitted{ background:#cfe2ff; color:#084298; }
+.s-other    { background:#e2e3e5; color:#41464b; }
+
+/* ── Search bar ── */
+.search-bar {
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+    padding: 0.5rem 1rem;
+    font-size: 0.88rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+.search-bar:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 3px rgba(13,110,253,0.12);
+}
+
+/* ── Section header ── */
+.section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+.section-header h5 { margin: 0; font-weight: 700; }
+
+/* ── Chart container ── */
+.chart-container {
+    position: relative;
+    height: 220px;
 }
 </style>
 </head>
+
 <body>
-	<div th:replace="fragments/header :: header"></div>
+<div th:replace="fragments/header :: header"></div>
+<div class="d-flex">
+<div th:replace="fragments/sidebar :: sidebar"></div>
 
-	<div class="d-flex">
-		<div th:replace="fragments/sidebar :: sidebar"></div>
+<main class="flex-grow-1 p-4">
+<div class="container-fluid">
 
-		<main class="flex-grow-1 p-4">
-			<div class="container-fluid">
-				<div
-					class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-					<h2 class="fw-bold mb-0">Admin Control Center</h2>
-					<div class="text-muted">System-wide overview</div>
-				</div>
+<!-- ═══ PAGE HEADER ═══════════════════════════════════════ -->
+<div class="page-header">
+    <div>
+        <h2>🛡️ Admin Control Center</h2>
+        <div class="sub">System-wide overview and management</div>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <span class="text-muted small">
+            <i class="bi bi-clock me-1"></i>
+            <span id="liveClock"></span>
+        </span>
+        <!-- Export CSV -->
+        <a href="/admin/export/claims"
+           class="btn btn-outline-success btn-sm fw-semibold">
+            <i class="bi bi-download me-1"></i>Export CSV
+        </a>
+    </div>
+</div>
 
-				<div class="row g-3">
-					<div class="col-md-3">
-						<div class="card card-soft p-4 h-100">
-							<div class="text-primary fw-semibold">
-								<i class="bi bi-files fs-4 me-2"></i>Total Claims
-							</div>
-							<h3 class="mt-2 mb-0" th:text="${total}">0</h3>
-						</div>
-					</div>
-					<div class="col-md-3">
-						<div class="card card-soft p-4 h-100">
-							<div class="text-success fw-semibold">
-								<i class="bi bi-check-circle fs-4 me-2"></i>Paid Claims
-							</div>
-							<h3 class="mt-2 mb-0" th:text="${paid}">0</h3>
-						</div>
-					</div>
-					<div class="col-md-3">
-						<div class="card card-soft p-4 h-100">
-							<div class="text-warning fw-semibold">
-								<i class="bi bi-hourglass-split fs-4 me-2"></i>Pending Claims
-							</div>
-							<h3 class="mt-2 mb-0" th:text="${pending}">0</h3>
-						</div>
-					</div>
-					<div class="col-md-3">
-						<div class="card card-soft p-4 h-100">
-							<div class="text-danger fw-semibold">
-								<i class="bi bi-x-circle fs-4 me-2"></i>Rejected Claims
-							</div>
-							<h3 class="mt-2 mb-0" th:text="${rejected}">0</h3>
-						</div>
-					</div>
-				</div>
+<!-- ═══ FLASH MESSAGES ════════════════════════════════════ -->
+<div th:if="${success}"
+     class="alert border-0 d-flex align-items-center gap-2 mb-3"
+     style="background:#d1e7dd;color:#0a3622;border-radius:12px;">
+    <i class="bi bi-check-circle-fill fs-5"></i>
+    <span th:text="${success}"></span>
+    <button class="btn-close ms-auto" onclick="this.parentElement.remove()"></button>
+</div>
+<div th:if="${error}"
+     class="alert border-0 d-flex align-items-center gap-2 mb-3"
+     style="background:#f8d7da;color:#58151c;border-radius:12px;">
+    <i class="bi bi-exclamation-circle-fill fs-5"></i>
+    <span th:text="${error}"></span>
+    <button class="btn-close ms-auto" onclick="this.parentElement.remove()"></button>
+</div>
 
-				<div class="card card-soft mt-4 p-4">
-					<div
-						class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-						<h5 class="mb-0">All Claim Details</h5>
-						<div class="text-muted small">Use “View Details” to open the
-							claim record.</div>
-					</div>
+<!-- ═══ STAT CARDS ════════════════════════════════════════ -->
+<div class="row g-3 mb-4">
 
-					<div class="table-responsive">
-						<table class="table table-bordered align-middle table-hover mb-0">
-							<thead class="table-light">
-								<tr>
-									<th>Claim ID</th>
-									<th>Employee</th>
-									<th>Total Amount</th>
-									<th>Approved Amount</th>
-									<th>Status</th>
-									<th>Bill</th>
-									<th>Action</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr th:each="c : ${claims}">
-									<td th:text="${c.claimId}">CLM-XXXX</td>
-									<td th:text="${c.employee != null ? c.employee.name : 'N/A'}">N/A</td>
-									<td th:text="${c.totalAmount}">0</td>
-									<td
-										th:text="${c.approvedAmount != null ? c.approvedAmount : 0}">0</td>
-									<td th:text="${c.status}">SUBMITTED</td>
-									<td><a th:if="${c.billPath != null}"
-										th:href="@{'/uploads/bills/' + ${c.billPath}}" target="_blank"
-										class="btn btn-sm btn-outline-secondary"> View </a> <span
-										th:if="${c.billPath == null}" class="text-muted small">-</span>
-									</td>
-									<td><a
-										th:href="@{/claims/{id}/history(id=${c.id}, source='admin')}"
-										class="btn btn-primary btn-sm"> View Details </a></td>
-								</tr>
-								<tr th:if="${#lists.isEmpty(claims)}">
-									<td colspan="7" class="text-center text-muted py-4">No
-										claims found.</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				</div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-blue">
+            <span class="stat-icon"><i class="bi bi-files"></i></span>
+            <div class="stat-label">Total Claims</div>
+            <div class="stat-value" th:text="${total}">0</div>
+            <div class="stat-hint">All time submissions</div>
+        </div>
+    </div>
 
-				
-			</div>
-		</main>
-	</div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-green">
+            <span class="stat-icon"><i class="bi bi-check-circle-fill"></i></span>
+            <div class="stat-label">Paid Claims</div>
+            <div class="stat-value" th:text="${paid}">0</div>
+            <div class="stat-hint">Finance approved &amp; paid</div>
+        </div>
+    </div>
 
-	<div th:replace="fragments/footer :: footer"></div>
-	<script
-		src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-amber">
+            <span class="stat-icon"><i class="bi bi-hourglass-split"></i></span>
+            <div class="stat-label">Pending Claims</div>
+            <div class="stat-value" th:text="${pending}">0</div>
+            <div class="stat-hint">Awaiting processing</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-3">
+        <div class="stat-card stat-red">
+            <span class="stat-icon"><i class="bi bi-x-circle-fill"></i></span>
+            <div class="stat-label">Rejected Claims</div>
+            <div class="stat-value" th:text="${rejected}">0</div>
+            <div class="stat-hint">Medical or Finance rejected</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══ CHART + QUICK ACTIONS ════════════════════════════ -->
+<div class="row g-3 mb-4">
+
+    <!-- Pie Chart -->
+    <div class="col-md-5">
+        <div class="card card-soft p-4 h-100">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-pie-chart-fill text-primary me-2"></i>
+                Claims Distribution
+            </h6>
+            <div class="chart-container">
+                <canvas id="claimsChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="col-md-7">
+        <div class="card card-soft p-4 h-100">
+            <h6 class="fw-bold mb-3">
+                <i class="bi bi-speedometer2 text-primary me-2"></i>
+                System Summary
+            </h6>
+            <div class="row g-3">
+                <div class="col-6">
+                    <div class="p-3 rounded-3"
+                         style="background:#f0f4ff;border:1px solid #d0d9ff;">
+                        <div class="text-muted small fw-semibold">Total Employees</div>
+                        <div class="fw-bold fs-4 text-primary"
+                             th:text="${totalEmployees != null ? totalEmployees : '—'}">
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-3"
+                         style="background:#f0fdf4;border:1px solid #bbf7d0;">
+                        <div class="text-muted small fw-semibold">Paid This Month</div>
+                        <div class="fw-bold fs-4 text-success"
+                             th:text="${paid}">0</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-3"
+                         style="background:#fffbeb;border:1px solid #fde68a;">
+                        <div class="text-muted small fw-semibold">In Review</div>
+                        <div class="fw-bold fs-4 text-warning"
+                             th:text="${pending}">0</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="p-3 rounded-3"
+                         style="background:#fef2f2;border:1px solid #fecaca;">
+                        <div class="text-muted small fw-semibold">Rejected Total</div>
+                        <div class="fw-bold fs-4 text-danger"
+                             th:text="${rejected}">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick links -->
+            <div class="d-flex gap-2 mt-3 flex-wrap">
+                <a href="/admin/employees"
+                   class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-people me-1"></i>Manage Employees
+                </a>
+                <a href="/admin/workflow"
+                   class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-diagram-3 me-1"></i>Workflow History
+                </a>
+                <a href="/admin/export/claims"
+                   class="btn btn-outline-success btn-sm">
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══ ALL CLAIMS TABLE ══════════════════════════════════ -->
+<div class="card card-soft p-4">
+
+    <!-- Section header + search + filter -->
+    <div class="section-header mb-3">
+        <div class="d-flex align-items-center gap-2">
+            <div style="width:36px;height:36px;border-radius:10px;
+                        background:#eff6ff;color:#1565C0;
+                        display:flex;align-items:center;justify-content:center;">
+                <i class="bi bi-table"></i>
+            </div>
+            <div>
+                <h5 class="mb-0">All Claim Details</h5>
+                <div class="text-muted" style="font-size:0.75rem;">
+                    <span id="visibleCount" th:text="${#lists.size(claims)}"></span>
+                    of
+                    <span th:text="${#lists.size(claims)}"></span> claims
+                </div>
+            </div>
+        </div>
+
+        <!-- Search + Filter row -->
+        <div class="d-flex gap-2 ms-auto flex-wrap">
+            <input type="text" id="claimSearch"
+                   class="search-bar"
+                   placeholder="🔍 Search claim ID or employee..."
+                   style="width:220px;"
+                   oninput="filterClaims()">
+
+            <select id="statusFilter"
+                    class="search-bar"
+                    onchange="filterClaims()"
+                    style="width:160px;">
+                <option value="">All Statuses</option>
+                <option value="FINANCE_PAID">Paid</option>
+                <option value="SUBMITTED">Submitted</option>
+                <option value="RECEPTION_VERIFIED">Reception Verified</option>
+                <option value="MEDICAL_APPROVED">Medical Approved</option>
+                <option value="MEDICAL_REJECTED">Medical Rejected</option>
+                <option value="FINANCE_REJECTED">Finance Rejected</option>
+                <option value="FINANCE_HOLD">Finance Hold</option>
+                <option value="RECEPTION_REJECTED">Reception Rejected</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle" id="claimsTable">
+        <thead>
+        <tr>
+            <th>#</th>
+            <th>Claim ID</th>
+            <th>Employee</th>
+            <th>Date</th>
+            <th>Total (₹)</th>
+            <th>Approved (₹)</th>
+            <th>Status</th>
+            <th>Bill</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="c, iterStat : ${claims}"
+            th:data-claimid="${c.claimId}"
+            th:data-employee="${c.employee != null ? c.employee.name : ''}"
+            th:data-status="${c.status}">
+
+            <!-- # -->
+            <td class="text-muted small"
+                th:text="${iterStat.count}"></td>
+
+            <!-- Claim ID -->
+            <td>
+                <div class="fw-semibold small" th:text="${c.claimId}"></div>
+                <div class="text-muted" style="font-size:0.7rem;"
+                     th:text="${c.claimDate}"></div>
+            </td>
+
+            <!-- Employee -->
+            <td>
+                <div class="small fw-semibold"
+                     th:text="${c.employee != null
+                         ? c.employee.name : 'N/A'}"></div>
+                <div class="text-muted" style="font-size:0.7rem;"
+                     th:text="${c.employee != null
+                         ? c.employee.employeeId : ''}"></div>
+            </td>
+
+            <!-- Date -->
+            <td class="small text-muted"
+                th:text="${c.claimDate}"></td>
+
+            <!-- Total -->
+            <td class="fw-semibold">
+                ₹<span th:text="${#numbers.formatDecimal(
+                    c.totalAmount, 1, 'COMMA', 0, 'POINT')}"></span>
+            </td>
+
+            <!-- Approved -->
+            <td class="fw-semibold text-success">
+                ₹<span th:text="${#numbers.formatDecimal(
+                    c.approvedAmount != null ? c.approvedAmount : 0,
+                    1, 'COMMA', 0, 'POINT')}"></span>
+            </td>
+
+            <!-- Status — color coded badge -->
+            <td>
+                <span class="status-badge"
+                      th:classappend="
+                          ${c.status == 'FINANCE_PAID'}
+                              ? 's-paid' :
+                          (${c.status == 'SUBMITTED'
+                              or c.status == 'RECEPTION_VERIFIED'
+                              or c.status == 'MEDICAL_APPROVED'}
+                              ? 's-pending' :
+                          (${c.status != null
+                              and c.status.contains('REJECTED')}
+                              ? 's-rejected' :
+                          (${c.status == 'FINANCE_HOLD'
+                              or c.status == 'ON_HOLD'}
+                              ? 's-hold' :
+                              's-other')))"
+                      th:text="${c.status}">
+                </span>
+            </td>
+
+            <!-- Bill -->
+            <td>
+                <a th:if="${c.billPath != null}"
+                   th:href="@{'/files/view/' + ${c.id}}"
+                   target="_blank"
+                   class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-eye"></i>
+                </a>
+                <span th:if="${c.billPath == null}"
+                      class="text-muted small">—</span>
+            </td>
+
+            <!-- Action -->
+            <td>
+                <a th:href="@{/claims/{id}/history(id=${c.id},source='admin')}"
+                   class="btn btn-primary btn-sm">
+                    <i class="bi bi-clock-history me-1"></i>Details
+                </a>
+            </td>
+        </tr>
+
+        <tr th:if="${#lists.isEmpty(claims)}">
+            <td colspan="9" class="text-center py-5 text-muted">
+                <i class="bi bi-inbox d-block fs-2 mb-2"></i>
+                No claims found
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    </div>
+
+    <!-- No results row (shown by JS) -->
+    <div id="noResults" class="text-center py-4 text-muted d-none">
+        <i class="bi bi-search d-block fs-2 mb-2"></i>
+        No claims match your search
+    </div>
+
+</div>
+
+</div><!-- container-fluid -->
+</main>
+</div><!-- d-flex -->
+
+<div th:replace="fragments/footer :: footer"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script th:inline="javascript">
+// ── Live Clock ────────────────────────────────────────────
+function updateClock() {
+    const el = document.getElementById('liveClock');
+    if (el) el.textContent = new Date().toLocaleString('en-IN', {
+        day:'2-digit', month:'short', year:'numeric',
+        hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:true
+    });
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// ── Chart.js Pie Chart ────────────────────────────────────
+const paid    = /*[[${paid}]]*/    0;
+const pending = /*[[${pending}]]*/ 0;
+const rejected= /*[[${rejected}]]*/ 0;
+const total   = /*[[${total}]]*/   0;
+const other   = Math.max(0, total - paid - pending - rejected);
+
+const ctx = document.getElementById('claimsChart');
+if (ctx) {
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Paid', 'Pending', 'Rejected', 'Other'],
+            datasets: [{
+                data: [paid, pending, rejected, other],
+                backgroundColor: [
+                    '#2E7D32', '#F57C00', '#C62828', '#616161'
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        font: { size: 11 },
+                        padding: 12
+                    }
+                }
+            },
+            cutout: '65%'
+        }
+    });
+}
+
+// ── Search & Filter ───────────────────────────────────────
+function filterClaims() {
+    const search = document.getElementById('claimSearch')
+        .value.toLowerCase().trim();
+    const status = document.getElementById('statusFilter').value;
+    const rows   = document.querySelectorAll('#claimsTable tbody tr[data-claimid]');
+    let visible  = 0;
+
+    rows.forEach(row => {
+        const claimId  = (row.dataset.claimid  || '').toLowerCase();
+        const employee = (row.dataset.employee || '').toLowerCase();
+        const rowStatus= (row.dataset.status   || '');
+
+        const matchSearch = !search
+            || claimId.includes(search)
+            || employee.includes(search);
+        const matchStatus = !status || rowStatus === status;
+
+        if (matchSearch && matchStatus) {
+            row.style.display = '';
+            visible++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+
+    document.getElementById('visibleCount').textContent = visible;
+    document.getElementById('noResults').classList
+        .toggle('d-none', visible > 0);
+}
+
+// Auto-dismiss flash after 5s
+setTimeout(() => {
+    document.querySelectorAll('.alert').forEach(el => {
+        el.style.transition = 'opacity 0.5s';
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 500);
+    });
+}, 5000);
+</script>
+
 </body>
 </html>

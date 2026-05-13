@@ -1,5 +1,7 @@
 package com.medical.medicalbillportal.controller;
 
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +23,8 @@ import com.medical.medicalbillportal.repository.EmployeeRepository;
 import com.medical.medicalbillportal.service.ClaimService;
 import com.medical.medicalbillportal.service.EmployeeService;
 
+import jakarta.servlet.http.HttpServletResponse;
+
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
@@ -33,20 +37,6 @@ public class AdminController {
 	private EmployeeRepository employeeRepository;
 	@Autowired
 	private ClaimHistoryRepository historyRepository;
-
-	// ==============================
-	// DASHBOARD
-	// ==============================
-	@GetMapping("/dashboard")
-	public String dashboard(Model model) {
-		List<Claim> allClaims = claimService.getAllClaims();
-		model.addAttribute("total", allClaims.size());
-		model.addAttribute("paid", claimService.getClaimsByStatus("FINANCE_PAID").size());
-		model.addAttribute("pending", claimService.getClaimsByStatus("SUBMITTED").size());
-		model.addAttribute("rejected", claimService.getClaimsByStatus("MEDICAL_REJECTED").size());
-		model.addAttribute("claims", allClaims);
-		return "admin-dashboard";
-	}
 
 	// ==============================
 	// WORKFLOW HISTORY — all roles
@@ -85,6 +75,55 @@ public class AdminController {
 		model.addAttribute("employee", emp);
 		model.addAttribute("isNew", false);
 		return "admin-employee-form";
+	}
+
+	// In dashboard() method — add totalEmployees to model
+	@GetMapping("/dashboard")
+	public String dashboard(Model model) {
+		List<Claim> allClaims = claimService.getAllClaims();
+		model.addAttribute("total", allClaims.size());
+		model.addAttribute("paid", claimService.getClaimsByStatus("FINANCE_PAID").size());
+		model.addAttribute("pending", claimService.getClaimsByStatus("SUBMITTED").size()
+				+ claimService.getClaimsByStatus("RECEPTION_VERIFIED").size());
+		model.addAttribute("rejected", claimService.getClaimsByStatus("MEDICAL_REJECTED").size()
+				+ claimService.getClaimsByStatus("FINANCE_REJECTED").size());
+		model.addAttribute("claims", allClaims);
+		// ADD THIS
+		model.addAttribute("totalEmployees", employeeService.getAllEmployees().size());
+		return "admin-dashboard";
+	}
+
+	// ADD this new endpoint for CSV export
+	@GetMapping("/export/claims")
+	public void exportClaims(HttpServletResponse response) throws IOException {
+		response.setContentType("text/csv");
+		response.setHeader("Content-Disposition", "attachment; filename=\"claims-export.csv\"");
+
+		PrintWriter writer = response.getWriter();
+
+		// Header row
+		writer.println("Claim ID,Employee,Employee ID,Date," + "Total Amount,Approved Amount,Status,Bill No,GST");
+
+		// Data rows
+		for (Claim c : claimService.getAllClaims()) {
+			writer.println(String.join(",", safe(c.getClaimId()),
+					safe(c.getEmployee() != null ? c.getEmployee().getName() : ""),
+					safe(c.getEmployee() != null ? c.getEmployee().getEmployeeId() : ""),
+					safe(String.valueOf(c.getClaimDate())), safe(String.valueOf(c.getTotalAmount())),
+					safe(String.valueOf(c.getApprovedAmount() != null ? c.getApprovedAmount() : 0)),
+					safe(c.getStatus()), safe(c.getBillNo()), safe(c.getGstNumber())));
+		}
+		writer.flush();
+	}
+
+	// Helper — escape CSV values
+	private String safe(String val) {
+		if (val == null)
+			return "";
+		if (val.contains(",") || val.contains("\"") || val.contains("\n")) {
+			return "\"" + val.replace("\"", "\"\"") + "\"";
+		}
+		return val;
 	}
 
 	@PostMapping("/employees/save")
